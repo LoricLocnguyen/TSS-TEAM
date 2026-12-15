@@ -1,0 +1,25 @@
+{
+  "timestamp": "2026-12-08T12:53:14.776Z",
+  "baseUrl": "http://localhost:5173",
+  "prefersReducedMotion": false,
+  "browserInfo": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "gpu": "WebGPU available",
+    "hardwareConcurrency": 36,
+    "deviceMemory": 32
+  },
+  "fps": {
+    "avgFps": 60.00325924660119,
+    "minFps": 59.523809523799216,
+    "maxFps": 60.60606060606061,
+    "frameCount": 1802
+  },
+  "config": {
+    "durationMs": 30000,
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    },
+    "headless": false
+  }
+}

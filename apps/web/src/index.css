@@ -1,0 +1,69 @@
+/* glassmorphism.css được nạp bằng JS import trong main.tsx (trước file này) */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  background-color: #101B28;
+  color: #F4F1E8;
+}
+
+/* Day mode class for glassmorphism variables */
+html.day-mode,
+html.day-mode body {
+  background-color: #E9E2D3;
+  color: #17263A;
+}
+
+@keyframes fadeInSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-feed-in {
+  animation: fadeInSlide 0.28s ease-out;
+}
+
+@keyframes floatUpFade {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -12px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -48px) scale(0.95);
+  }
+}
+
+.animate-reaction-float {
+  animation: floatUpFade 2.2s ease-out forwards;
+}
+
+/* Tôn trọng prefers-reduced-motion: giảm chuyển động thừa của CSS, vẫn điều khiển được bằng phím. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-feed-in,
+  .animate-reaction-float {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+  }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+  }
+}

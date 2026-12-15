@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AgentRole {
+  DIRECTOR
+  MARKETING
+  CONTENT
+  VIDEO_AUTO
+  EDITOR
+  DESIGNER
+  POSTING
+  SALES
+  SUPPORT
+  FINANCE
+  TECH_LEAD
+}
+
+enum AgentStatus {
+  IDLE
+  BUSY
+  BREAK
+  OFFLINE
+}
+
+enum StepStatus {
+  PENDING
+  RUNNING
+  AWAITING_HUMAN
+  COMPLETED
+  REJECTED
+}
+
+enum ReactionType {
+  HEART
+  CLAP
+  COFFEE
+  FIRE
+}
+
+model Agent {
+  id             String      @id @default(cuid())
+  role           AgentRole   @unique
+  realUserName   String
+  telegramUserId String?     @unique
+  avatarModel    String
+  deskIndex      Int         @unique
+  status         AgentStatus @default(OFFLINE)
+  currentAction  String      @default("Chưa hoạt động")
+  lastActive     DateTime    @default(now())
+
+  memberCode           MemberCode?
+  assignedSteps        TaskStep[]
+  sentMessages         ChatMessage[]         @relation("SentMessages")
+  receivedMessages     ChatMessage[]         @relation("ReceivedMessages")
+  guestInteractions    GuestInteraction[]
+  pendingNotifications PendingNotification[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model MemberCode {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  agentId   String   @unique
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model TaskPipeline {
+  id          String              @id @default(cuid())
+  title       String
+  description String?
+  currentStep Int                 @default(1)
+  status      String              @default("RUNNING")
+  steps       TaskStep[]
+  logs        StepTransitionLog[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+}
+
+model TaskStep {
+  id              String              @id @default(cuid())
+  pipelineId      String
+  pipeline        TaskPipeline        @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  stepOrder       Int
+  title           String
+  status          StepStatus          @default(PENDING)
+  assignedAgentId String
+  assignedAgent   Agent               @relation(fields: [assignedAgentId], references: [id])
+  inputPayload    Json?
+  outputPayload   Json?
+  rejectReason    String?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  logs            StepTransitionLog[]
+
+  @@unique([pipelineId, stepOrder])
+}
+
+model StepTransitionLog {
+  id           String       @id @default(cuid())
+  pipelineId   String
+  pipeline     TaskPipeline @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  stepId       String
+  step         TaskStep     @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  fromStatus   StepStatus?
+  toStatus     StepStatus
+  actorAgentId String?
+  note         String?
+  createdAt    DateTime     @default(now())
+}
+
+model PendingNotification {
+  id                 String   @id @default(cuid())
+  targetAgentId      String
+  targetAgent        Agent    @relation(fields: [targetAgentId], references: [id], onDelete: Cascade)
+  pipelineId         String
+  stepId             String?
+  kind               String
+  message            String
+  payload            Json?
+  consumedByTelegram Boolean  @default(false)
+  consumedByWeb      Boolean  @default(false)
+  createdAt          DateTime @default(now())
+}
+
+model ChatMessage {
+  id            String   @id @default(cuid())
+  senderAgentId String
+  senderAgent   Agent    @relation("SentMessages", fields: [senderAgentId], references: [id], onDelete: Cascade)
+  targetAgentId String?
+  targetAgent   Agent?   @relation("ReceivedMessages", fields: [targetAgentId], references: [id], onDelete: SetNull)
+  content       String
+  createdAt     DateTime @default(now())
+}
+
+model GuestInteraction {
+  id             String        @id @default(cuid())
+  guestSession   String
+  reactionType   ReactionType?
+  commentContent String?
+  guestName      String?
+  targetAgentId  String?
+  targetAgent    Agent?        @relation(fields: [targetAgentId], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+}

@@ -1,0 +1,26 @@
+{
+  "name": "clb-ai-agent-office",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:shared": "npm --workspace=packages/shared run build",
+    "build:server": "npm --workspace=apps/server run build",
+    "build:web": "npm --workspace=apps/web run build",
+    "build": "npm run build:shared && npm run build:server && npm run build:web",
+    "dev:server": "npm --workspace=apps/server run start:dev",
+    "dev:web": "npm --workspace=apps/web run dev",
+    "dev:content-bot": "npm --workspace=apps/content-bot run dev",
+    "dev:all": "concurrently --names \"SERVER,WEB,BOT\" --prefix-colors \"blue,green,magenta\" \"npm run dev:server\" \"npm run dev:web\" \"npm run dev:content-bot\"",
+    "test:server": "npm --workspace=apps/server run test",
+    "prisma:generate": "npm --workspace=apps/server run prisma:generate",
+    "prisma:migrate": "npm --workspace=apps/server run prisma:migrate",
+    "prisma:seed": "npm --workspace=apps/server run prisma:seed"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

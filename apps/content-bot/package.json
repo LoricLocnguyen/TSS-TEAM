@@ -1,0 +1,24 @@
+{
+  "name": "@clb/content-bot",
+  "version": "1.0.0",
+  "description": "Telegram bot đóng vai nhân viên Content CLB - gọi FreeLLMAPI local",
+  "main": "src/bot.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/bot.js",
+    "dev": "node --watch src/bot.js"
+  },
+  "dependencies": {
+    "grammy": "^1.48.0",
+    "dotenv": "^16.4.5",
+    "openai": "^4.56.0"
+  },
+  "keywords": [
+    "telegram",
+    "bot",
+    "content",
+    "freellmapi"
+  ],
+  "author": "",
+  "license": "ISC"
+}
