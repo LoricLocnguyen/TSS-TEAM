@@ -37,6 +37,7 @@
 - [Lệnh hữu ích](#lệnh-hữu-ích)
 - [Trạng thái và giới hạn thật](#trạng-thái-và-giới-hạn-thật)
 - [Đóng góp và phát triển tiếp](#đóng-góp-và-phát-triển-tiếp)
+- [Đội ngũ TSS TEAM](#đội-ngũ-tss-team)
 - [License](#license)
 
 ---
@@ -65,7 +66,7 @@
 
 ## Cáo TSS — hướng dẫn viên
 
-Cáo TSS là mascot GLB của văn phòng (`apps/web/public/mascot/mascot-tss-guide.glb`, khoảng 1,55 MB). Mascot chạy tuần tra một vòng qua sảnh, cửa Cafe, khu thư giãn, phòng họp, khu bàn việc của 11 agent và đường hành lang phía Đông, rồi dừng ở từng điểm để giới thiệu.
+Cáo TSS là mascot GLB của văn phòng (`apps/web/public/mascot/mascot-tss-guide.glb`, khoảng 1,55 MB). Mascot cáo TSS do Tran D Uyen Phuong thiết kế. Mascot chạy tuần tra một vòng qua sảnh, cửa Cafe, khu thư giãn, phòng họp, khu bàn việc của 11 agent và đường hành lang phía Đông, rồi dừng ở từng điểm để giới thiệu.
 
 - Mở hộp thoại bằng cách **click vào mascot** hoặc nhấn **E** khi ở gần.
 - **Tour 8 bước** dẫn người mới đi một vòng văn phòng; nhấn phím `Esc` để thoát bất kỳ lúc nào.
@@ -350,6 +351,22 @@ Sao lưu PostgreSQL (script thật trong `backup/backup.sh`):
 4. Giữ thay đổi nhỏ, đúng một mục tiêu mỗi PR (mascot, cafe/WASD, UI/panel…).
 
 Hướng phát triển tiếp: rig animation cho mascot, CI build/test trên GitHub, test joystick trên thiết bị thật và domain thật cho Telegram Login.
+
+---
+
+## Đội ngũ TSS TEAM
+
+TSS TEAM xây dựng văn phòng 3D cho CLB AI Agent: 11 AI agent, mascot Cáo TSS hướng dẫn, Phòng Cafe tương tác và pipeline nhiệm vụ realtime.
+
+| Avatar | Họ tên | Vai trò | GitHub |
+| :---: | :--- | :--- | :--- |
+| [<img src="https://github.com/LoricLocnguyen.png?size=120" alt="Avatar Nguyễn Hồng Lộc" width="60" height="60">](https://github.com/LoricLocnguyen) | [Nguyễn Hồng Lộc](https://github.com/LoricLocnguyen) — Chủ dự án, chịu trách nhiệm chính | Chủ dự án / Product Lead / Full-stack Developer: xây dựng toàn bộ sản phẩm văn phòng 3D, AI agent, tích hợp mascot Cáo TSS vào hệ thống, Phòng Cafe/WASD, backend, realtime và tích hợp hệ thống. | [@LoricLocnguyen](https://github.com/LoricLocnguyen) |
+| <img src="docs/assets/team/nha-tran.svg" alt="Ảnh chữ cái NT của Nhã Trân" width="60" height="60"> | Nhã Trân | Quản lý dự án: điều phối tiến độ, theo dõi công việc và nhắc mốc hoàn thành cho cả đội. | Chưa cung cấp username |
+| <img src="apps/web/public/mascot/mascot-tss-trang-2-phai-nen-trong-suot.png" alt="Mascot Cáo TSS của Tran D Uyen Phuong" width="60" height="60"> | Tran D Uyen Phuong | Mascot Designer / Editor / Content / Design: thiết kế mascot cáo TSS, biên tập nội dung, bài đăng, hình ảnh và thiết kế truyền thông cho dự án. | Chưa cung cấp username |
+| <img src="docs/assets/team/bach-kim-anh.svg" alt="Ảnh chữ cái KA của Bạch Kim Anh" width="60" height="60"> | Bạch Kim Anh | Thư ký / Finance: quản lý giấy tờ, ghi chép, ngân sách và các khoản chi của đội. | Chưa cung cấp username |
+| <img src="docs/assets/team/hungthai.svg" alt="Ảnh chữ cái HT của HưngThai" width="60" height="60"> | HưngThai | Support: hỗ trợ kỹ thuật, kiểm tra sản phẩm, xử lý lỗi và hỗ trợ thành viên khi vận hành. | Chưa cung cấp username |
+
+> Chỉ Nguyễn Hồng Lộc có link GitHub tại thời điểm này. Các thành viên còn lại dùng avatar chữ cái đầu hoặc mascot Cáo TSS; username GitHub sẽ bổ sung khi thành viên cung cấp. Không dùng ảnh cá nhân hay link suy đoán khi chưa được phép.
 
 ---
 
