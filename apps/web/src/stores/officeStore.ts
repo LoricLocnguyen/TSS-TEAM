@@ -11,6 +11,9 @@ import {
   ChatMessagePayload,
   GuestCommentPayload,
   GuestReactionPayload,
+  HarnessPublicPayload,
+  HarnessPublicState,
+  HarnessPublicStatusRow,
   PipelineHandoffPayload,
   PipelineUpdatePayload,
   ReactionType,
@@ -117,7 +120,77 @@ function getRoleLabel(agent: AgentRecord | undefined): string {
   return AGENT_ROLE_BY_KEY[agent.role]?.displayName || agent.role;
 }
 
-export type MemberTabKey = 'task' | 'pipelines' | 'chat' | 'notifications' | 'admin';
+export type MemberTabKey = 'task' | 'pipelines' | 'chat' | 'notifications' | 'admin' | 'myharness';
+
+export interface HarnessAgentStatus {
+  state: HarnessPublicState;
+  label: string;
+  since: string | null;
+  updatedAt: number;
+  bubbleText?: string | null;
+  bubbleExpiresAt?: number | null;
+}
+
+const HARNESS_LABEL: Record<HarnessPublicState, string> = {
+  IDLE: 'Rảnh',
+  RUNNING: 'Đang chạy',
+  WAITING_APPROVAL: 'Chờ duyệt',
+  ERROR: 'Lỗi',
+  BLOCKED: 'Bị chặn',
+  RECENTLY_DONE: 'Hoàn thành gần đây',
+};
+
+const HARNESS_BUBBLE: Record<HarnessPublicState, string> = {
+  IDLE: '',
+  RUNNING: 'Đang chạy…',
+  WAITING_APPROVAL: 'Chờ duyệt',
+  ERROR: 'Có lỗi',
+  BLOCKED: 'Bị chặn',
+  RECENTLY_DONE: 'Hoàn tất',
+};
+
+function harnessStateFromRunStatus(status: string | undefined | null): HarnessPublicState | null {
+  switch (status) {
+    case 'QUEUED':
+    case 'RUNNING':
+    case 'VERIFYING':
+      return 'RUNNING';
+    case 'WAITING_APPROVAL':
+    case 'WAITING_INPUT':
+      return 'WAITING_APPROVAL';
+    case 'FAILED':
+    case 'INTERRUPTED':
+      return 'ERROR';
+    case 'BLOCKED':
+      return 'BLOCKED';
+    case 'SUCCEEDED':
+      return 'RECENTLY_DONE';
+    case 'CANCELLED':
+      return 'IDLE';
+    default:
+      return null;
+  }
+}
+
+function harnessStateFromChangeSetStatus(status: string | undefined | null): HarnessPublicState | null {
+  switch (status) {
+    case 'PENDING_APPROVAL':
+    case 'PARTIALLY_APPROVED':
+    case 'APPROVED':
+      return 'WAITING_APPROVAL';
+    case 'APPLIED':
+      return 'RECENTLY_DONE';
+    case 'REJECTED':
+      return 'ERROR';
+    case 'CHANGES_REQUESTED':
+      return 'WAITING_APPROVAL';
+    case 'UNDONE':
+    case 'CANCELLED':
+      return 'IDLE';
+    default:
+      return null;
+  }
+}
 
 export interface OfficeState {
   // Layer 1: Durable & UI state (KHÔNG lưu tọa độ Lerp thay đổi theo frame)
@@ -140,6 +213,9 @@ export interface OfficeState {
 
   activeBubbles: Record<string, ActiveBubble>;
   activeEmotes: Record<string, { emote: AgentEmotePayload['emote']; startedAt: number; expiresAt: number }>;
+  harnessStatusByAgentId: Record<string, HarnessAgentStatus>;
+  harnessRefreshNonce: number;
+  adminSection: string | null;
   minimapOpen: boolean;
   emoteWheelOpen: boolean;
   jukebox: CafeJukeboxPayload;
@@ -180,6 +256,10 @@ export interface OfficeState {
   applyAgentAction: (payload: AgentActionPayload) => void;
   applyAgentEmote: (payload: AgentEmotePayload) => void;
   clearAgentEmote: (agentId: string) => void;
+  applyHarnessPublic: (payload: HarnessPublicPayload) => void;
+  applyHarnessStatusSnapshot: (rows: HarnessPublicStatusRow[]) => void;
+  refreshHarnessStatus: () => Promise<void>;
+  setAdminSection: (section: string | null) => void;
   applyChatBubble: (payload: AgentBubblePayload) => void;
   setMinimapOpen: (open: boolean) => void;
   setEmoteWheelOpen: (open: boolean) => void;
@@ -241,6 +321,9 @@ export const useOfficeStore = create<OfficeState>((set, get) => ({
 
   activeBubbles: {},
   activeEmotes: {},
+  harnessStatusByAgentId: {},
+  harnessRefreshNonce: 0,
+  adminSection: null,
   minimapOpen: true,
   emoteWheelOpen: false,
   jukebox: { trackId: null, playing: false, startedAt: 0, changedByAgentId: null },
@@ -454,6 +537,71 @@ export const useOfficeStore = create<OfficeState>((set, get) => ({
         },
       },
     })),
+
+  applyHarnessPublic: (payload) => {
+    const agentId = payload?.agentId;
+    if (!agentId) return;
+    let nextState: HarnessPublicState | null = null;
+    if (payload.kind === 'run') nextState = harnessStateFromRunStatus(payload.status);
+    else if (payload.kind === 'changeset') nextState = harnessStateFromChangeSetStatus(payload.status);
+    else if (payload.kind === 'approval') {
+      if (payload.status === 'APPROVED' || payload.status === 'PARTIALLY_APPROVED') nextState = 'WAITING_APPROVAL';
+      else if (payload.status === 'REJECTED') nextState = 'ERROR';
+    }
+    if (!nextState) return;
+    set((state) => {
+      const prev = state.harnessStatusByAgentId[agentId];
+      const changed = !prev || prev.state !== nextState;
+      const now = Date.now();
+      return {
+        harnessStatusByAgentId: {
+          ...state.harnessStatusByAgentId,
+          [agentId]: {
+            state: nextState as HarnessPublicState,
+            label: HARNESS_LABEL[nextState as HarnessPublicState],
+            since: prev?.since ?? null,
+            updatedAt: now,
+            bubbleText: changed ? HARNESS_BUBBLE[nextState as HarnessPublicState] || null : prev?.bubbleText ?? null,
+            bubbleExpiresAt: changed ? now + 5200 : prev?.bubbleExpiresAt ?? null,
+          },
+        },
+        harnessRefreshNonce: state.harnessRefreshNonce + 1,
+      };
+    });
+  },
+
+  applyHarnessStatusSnapshot: (rows) => {
+    if (!Array.isArray(rows) || rows.length === 0) return;
+    set((state) => {
+      const now = Date.now();
+      const next = { ...state.harnessStatusByAgentId };
+      for (const row of rows) {
+        const prev = next[row.agentId];
+        const changed = !prev || prev.state !== row.state;
+        next[row.agentId] = {
+          state: row.state,
+          label: row.label || HARNESS_LABEL[row.state] || 'Rảnh',
+          since: row.since ?? null,
+          updatedAt: now,
+          bubbleText: changed ? HARNESS_BUBBLE[row.state] || null : prev?.bubbleText ?? null,
+          bubbleExpiresAt: changed ? now + 5200 : prev?.bubbleExpiresAt ?? null,
+        };
+      }
+      return { harnessStatusByAgentId: next };
+    });
+  },
+
+  refreshHarnessStatus: async () => {
+    try {
+      const { fetchHarnessPublicStatus } = await import('../services/harnessApi');
+      const rows = await fetchHarnessPublicStatus();
+      get().applyHarnessStatusSnapshot(rows);
+    } catch {
+      // Mất kết nối: giữ nguyên trạng thái cũ, không giả lập run mới.
+    }
+  },
+
+  setAdminSection: (adminSection) => set({ adminSection }),
 
   // WASD hủy emote đang diễn ngay ở tầng store (không chờ hết hạn 2,6 giây mới dọn).
   clearAgentEmote: (agentId) =>
@@ -766,6 +914,14 @@ export const useOfficeStore = create<OfficeState>((set, get) => ({
         if (v.expiresAt > now) nextEmotes[k] = v;
         else changed = true;
       }
+      let nextHarness = state.harnessStatusByAgentId;
+      for (const [agentId, hs] of Object.entries(state.harnessStatusByAgentId)) {
+        if (hs.bubbleText && hs.bubbleExpiresAt && hs.bubbleExpiresAt <= now) {
+          if (nextHarness === state.harnessStatusByAgentId) nextHarness = { ...state.harnessStatusByAgentId };
+          nextHarness[agentId] = { ...hs, bubbleText: null, bubbleExpiresAt: null };
+          changed = true;
+        }
+      }
 
       const nextHandoffs: Record<string, HandoffVisualEffect> = {};
       for (const [k, v] of Object.entries(state.handoffEffects)) {
@@ -784,6 +940,7 @@ export const useOfficeStore = create<OfficeState>((set, get) => ({
       return {
         activeBubbles: nextBubbles,
         activeEmotes: nextEmotes,
+        harnessStatusByAgentId: nextHarness,
         handoffEffects: nextHandoffs,
         reactions: nextReactions,
         systemBanner: nextBanner,

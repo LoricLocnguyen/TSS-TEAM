@@ -70,6 +70,13 @@ export const MASCOT_TOUR_STEPS: MascotTourStep[] = [
     camera: 'pipeline',
   },
   {
+    id: 'harness',
+    title: 'Harness: AI đề xuất → kiểm chứng → người duyệt → áp dụng/hoàn tác',
+    text: 'Mỗi việc agent làm đều đi qua Harness: AI đề xuất, hệ thống kiểm chứng, người có quyền duyệt, rồi mới áp dụng hoặc hoàn tác. Mọi lượt đều có nhật ký; trạng thái thật hiện trên đầu từng agent (rảnh, đang chạy, chờ duyệt, lỗi, bị chặn, hoàn thành gần đây).',
+    bubble: 'Mọi việc đều có kiểm chứng, duyệt và nhật ký.',
+    camera: 'desks',
+  },
+  {
     id: 'controls',
     title: 'Cách di chuyển trong văn phòng',
     text: 'Thành viên đăng nhập có nhân vật riêng: WASD để đi, Shift để chạy, E để tương tác, F để camera bám theo. Khách tham quan chỉ xem, không di chuyển được nhân vật.',

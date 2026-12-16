@@ -116,7 +116,7 @@ export function Minimap() {
         type="button"
         data-testid="minimap-open"
         onClick={() => setOpen(true)}
-        className="pointer-events-auto absolute bottom-3 left-3 z-[41] rounded-xl border border-[#2E4257] bg-[#101B28]/92 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 shadow-lg max-md:bottom-64"
+        className="pointer-events-auto absolute bottom-3 left-3 z-[41] rounded-xl border border-[#2E4257] bg-[#101B28]/92 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 shadow-lg md:left-[336px] max-md:bottom-64"
       >
         🗺️ Bản đồ
       </button>
@@ -126,7 +126,7 @@ export function Minimap() {
   return (
     <div
       data-testid="minimap"
-      className="pointer-events-auto absolute bottom-3 left-3 z-[41] w-[248px] rounded-2xl border border-[#2E4257] bg-[#101B28]/95 p-2 shadow-2xl max-md:bottom-64 max-md:left-2 max-md:w-[210px]"
+      className="pointer-events-auto absolute bottom-3 left-3 z-[41] w-[248px] rounded-2xl border border-[#2E4257] bg-[#101B28]/95 p-2 shadow-2xl md:left-[336px] max-md:bottom-64 max-md:left-2 max-md:w-[210px]"
     >
       <div className="mb-1.5 flex items-center justify-between px-0.5">
         <span className="text-[11px] font-bold text-slate-200">🗺️ Bản đồ văn phòng</span>

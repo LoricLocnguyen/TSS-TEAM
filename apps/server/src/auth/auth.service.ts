@@ -3,6 +3,7 @@ import * as crypto from 'crypto';
 import * as jwt from 'jsonwebtoken';
 import { AgentRole } from '@clb/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveJwtSecret } from '../common/jwt-config';
 
 export interface MemberTokenPayload {
   sub: string;
@@ -22,10 +23,15 @@ export interface TelegramAuthData {
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly jwtSecret: string;
+
+  constructor(private readonly prisma: PrismaService) {
+    // Fail-fast ở production nếu JWT_SECRET thiếu/yếu; dev chỉ cảnh báo.
+    this.jwtSecret = resolveJwtSecret(process.env);
+  }
 
   private getJwtSecret(): string {
-    return process.env.JWT_SECRET || 'clb-ai-agent-dev-secret-change-in-prod';
+    return this.jwtSecret;
   }
 
   private getTelegramBotToken(): string {

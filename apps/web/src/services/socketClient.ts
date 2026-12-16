@@ -10,6 +10,7 @@ import {
   ChatMessagePayload,
   GuestCommentPayload,
   GuestReactionPayload,
+  HarnessPublicPayload,
   PipelineHandoffPayload,
   PipelineUpdatePayload,
   ReactionType,
@@ -154,6 +155,7 @@ export function connectOfficeSocket(token: string | null): Socket {
         // ignore background sync error if initial load handles it
       });
     void syncGuestHistory();
+    void useOfficeStore.getState().refreshHarnessStatus();
   });
 
   socket.on('disconnect', () => {
@@ -207,6 +209,23 @@ export function connectOfficeSocket(token: string | null): Socket {
 
   socket.on(SOCKET_EVENTS.SYSTEM_NOTIFY, (payload: SystemNotifyPayload) => {
     useOfficeStore.getState().applySystemNotify(payload);
+  });
+
+  socket.on(SOCKET_EVENTS.HARNESS_PUBLIC, (payload: HarnessPublicPayload) => {
+    useOfficeStore.getState().applyHarnessPublic(payload);
+  });
+
+  socket.on(SOCKET_EVENTS.HARNESS_RUN, () => {
+    useOfficeStore.setState((s) => ({ harnessRefreshNonce: s.harnessRefreshNonce + 1 }));
+  });
+  socket.on(SOCKET_EVENTS.HARNESS_CHANGESET, () => {
+    useOfficeStore.setState((s) => ({ harnessRefreshNonce: s.harnessRefreshNonce + 1 }));
+  });
+  socket.on(SOCKET_EVENTS.HARNESS_APPROVAL, () => {
+    useOfficeStore.setState((s) => ({ harnessRefreshNonce: s.harnessRefreshNonce + 1 }));
+  });
+  socket.on(SOCKET_EVENTS.HARNESS_BUDGET, () => {
+    useOfficeStore.setState((s) => ({ harnessRefreshNonce: s.harnessRefreshNonce + 1 }));
   });
 
   socket.on(SOCKET_EVENTS.GUEST_REACTION, (payload: GuestReactionPayload) => {

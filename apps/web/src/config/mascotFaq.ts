@@ -44,9 +44,15 @@ const ANSWER_GUEST: Record<MascotRole, string> = {
   director: 'Bạn đang đăng nhập với quyền Giám đốc: ngoài việc điều khiển nhân vật của mình, bạn có thêm mục Quản trị trong panel thành viên. Khách tham quan chỉ xem, không có quyền quản trị.',
 };
 
+const ANSWER_HARNESS: Record<MascotRole, string> = {
+  guest: 'Mỗi việc của agent đi qua Harness: AI đề xuất → kiểm chứng → người duyệt → áp dụng hoặc hoàn tác, và mọi lượt đều có nhật ký. Khách chỉ thấy trạng thái ngắn trên đầu agent (đang chạy, chờ duyệt, lỗi, bị chặn, hoàn thành gần đây), không thấy nội dung công việc hay chi phí.',
+  member: 'Harness là quy trình làm việc có kiểm soát: AI đề xuất → kiểm chứng → người duyệt → áp dụng hoặc hoàn tác, mọi lượt có nhật ký. Trong tab 🧠 Harness bạn xem run và đề xuất của chính mình; thành viên Content chỉ duyệt được nội dung rủi ro thấp/trung bình khi Giám đốc đã bật quyền duyệt nội dung.',
+  director: 'Harness là quy trình có kiểm soát: AI đề xuất → kiểm chứng → người duyệt → áp dụng hoặc hoàn tác, mọi lượt có nhật ký. Trong Quản trị → Harness bạn xem tổng quan, hàng đợi duyệt, run/trace, registry, ngân sách, bộ nhớ dự án và audit log; mọi thao tác nguy hiểm đều có xác nhận.',
+};
+
 const ANSWER_LOGIN: Record<MascotRole, string> = {
-  guest: 'Bấm nút “Đăng nhập” ở góc phải trên thanh đầu trang. Đăng nhập bằng Telegram, hoặc nhập mã thành viên dạng CLB-<VAI TRÒ> (ví dụ CLB-CONTENT) do CLB cấp. Chưa có mã thì cứ xem ở chế độ khách nhé.',
-  member: 'Bạn đã đăng nhập rồi. Nếu cần vào lại bằng thiết bị khác, dùng nút Đăng nhập ở góc phải trên với Telegram hoặc mã thành viên CLB-<VAI TRÒ>.',
+  guest: 'Bấm nút “Đăng nhập” ở góc phải trên thanh đầu trang. Đăng nhập bằng Telegram, hoặc nhập mã thành viên do CLB cấp. Chưa có mã thì cứ xem ở chế độ khách nhé.',
+  member: 'Bạn đã đăng nhập rồi. Nếu cần vào lại bằng thiết bị khác, dùng nút Đăng nhập ở góc phải trên với Telegram hoặc mã thành viên do CLB cấp.',
   director: 'Bạn đã đăng nhập với quyền Giám đốc. Khi cần vào lại, dùng nút Đăng nhập ở góc phải trên với Telegram hoặc mã Giám đốc do CLB cấp.',
 };
 
@@ -57,6 +63,7 @@ export const MASCOT_FAQS: MascotFaq[] = [
   { id: 'cafe', question: 'Phòng Cafe để làm gì', answer: ANSWER_CAFE.guest },
   { id: 'guest', question: 'Guest làm được gì', answer: ANSWER_GUEST.guest },
   { id: 'login', question: 'Đăng nhập ở đâu', answer: ANSWER_LOGIN.guest },
+  { id: 'harness', question: 'Harness làm việc thế nào', answer: ANSWER_HARNESS.guest },
 ];
 
 /** Trả lời theo quyền hiện tại (guest / thành viên thường / Giám đốc). */
@@ -74,6 +81,8 @@ export function mascotFaqAnswer(id: string, role: MascotRole): string {
       return ANSWER_GUEST[role];
     case 'login':
       return ANSWER_LOGIN[role];
+    case 'harness':
+      return ANSWER_HARNESS[role];
     default:
       return 'Mình chưa có câu trả lời cho câu hỏi này. Bạn thử hỏi một trong các nút bên dưới nhé.';
   }

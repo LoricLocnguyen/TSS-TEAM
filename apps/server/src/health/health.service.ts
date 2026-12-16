@@ -1,8 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdminService } from '../admin/admin.service';
-import { AgentStatus } from '@clb/shared';
+import { REDIS_CLIENT } from '../redis/redis.module';
 
 export interface HealthCheckResult {
   status: 'healthy' | 'degraded' | 'unhealthy';
@@ -15,6 +15,7 @@ export interface HealthCheckResult {
   };
   checks: {
     database: { status: 'up' | 'down'; latencyMs: number; error?: string };
+    redis: { status: 'up' | 'down'; latencyMs: number; error?: string };
     telegram: { status: 'up' | 'down'; webhookUrl?: string; error?: string };
     freellm: { status: 'up' | 'down'; latencyMs: number; error?: string };
     backup: { status: 'up' | 'down'; latestBackup?: string; error?: string };
@@ -35,6 +36,7 @@ export class HealthService {
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     private readonly adminService: AdminService,
+    @Optional() @Inject(REDIS_CLIENT) private readonly redisClient: any,
   ) {}
 
   async getHealth(): Promise<HealthCheckResult> {
@@ -50,8 +52,9 @@ export class HealthService {
     };
 
     // Run all checks in parallel
-    const [dbCheck, telegramCheck, freellmCheck, backupCheck, stats] = await Promise.all([
+    const [dbCheck, redisCheck, telegramCheck, freellmCheck, backupCheck, stats] = await Promise.all([
       this.checkDatabase(),
+      this.checkRedis(),
       this.checkTelegram(),
       this.checkFreeLLM(),
       this.checkBackup(),
@@ -60,15 +63,20 @@ export class HealthService {
 
     const checks = {
       database: dbCheck,
+      redis: redisCheck,
       telegram: telegramCheck,
       freellm: freellmCheck,
       backup: backupCheck,
     };
 
-    // Determine overall status
-    const downChecks = Object.values(checks).filter(c => c.status === 'down').length;
-    const status: 'healthy' | 'degraded' | 'unhealthy' =
-      downChecks === 0 ? 'healthy' : downChecks <= 1 ? 'degraded' : 'unhealthy';
+    // Database hoặc Redis chết thì không bao giờ báo healthy.
+    const downChecks = Object.values(checks).filter((c) => c.status === 'down').length;
+    const criticalDown = dbCheck.status === 'down' || redisCheck.status === 'down';
+    const status: 'healthy' | 'degraded' | 'unhealthy' = criticalDown
+      ? 'unhealthy'
+      : downChecks === 0
+        ? 'healthy'
+        : 'degraded';
 
     return {
       status,
@@ -84,6 +92,25 @@ export class HealthService {
     const start = Date.now();
     try {
       await this.prisma.$queryRaw`SELECT 1`;
+      return { status: 'up', latencyMs: Date.now() - start };
+    } catch (e) {
+      return { status: 'down', latencyMs: Date.now() - start, error: (e as Error).message };
+    }
+  }
+
+  private async checkRedis(): Promise<{ status: 'up' | 'down'; latencyMs: number; error?: string }> {
+    const start = Date.now();
+    if (!this.redisClient) {
+      return { status: 'down', latencyMs: Date.now() - start, error: 'Redis client not configured or disabled' };
+    }
+    try {
+      const result = await Promise.race([
+        this.redisClient.ping(),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Redis ping timeout')), 1500)),
+      ]);
+      if (result !== 'PONG') {
+        return { status: 'down', latencyMs: Date.now() - start, error: 'Unexpected Redis ping response' };
+      }
       return { status: 'up', latencyMs: Date.now() - start };
     } catch (e) {
       return { status: 'down', latencyMs: Date.now() - start, error: (e as Error).message };

@@ -12,7 +12,6 @@ export interface AgentRoleMetadata {
   displayName: string;
   deskIndex: number;
   defaultMemberPlaceholder: string;
-  defaultMemberCode: string;
   deskPosition: Vector3Position;
 }
 
@@ -24,7 +23,6 @@ export const AGENT_ROLE_LIST: AgentRoleMetadata[] = [
     displayName: 'Giám đốc',
     deskIndex: 1,
     defaultMemberPlaceholder: '[Thành viên - Giám đốc]',
-    defaultMemberCode: 'CLB-DIRECTOR',
     deskPosition: { x: 6, y: 0, z: 7.05, rotationY: Math.PI },
   },
   {
@@ -32,7 +30,6 @@ export const AGENT_ROLE_LIST: AgentRoleMetadata[] = [
     displayName: 'Marketing',
     deskIndex: 2,
     defaultMemberPlaceholder: '[Thành viên - Marketing]',
-    defaultMemberCode: 'CLB-MARKETING',
     deskPosition: { x: -11, y: 0, z: 5.05, rotationY: Math.PI },
   },
   {
@@ -40,7 +37,6 @@ export const AGENT_ROLE_LIST: AgentRoleMetadata[] = [
     displayName: 'Content',
     deskIndex: 3,
     defaultMemberPlaceholder: '[Thành viên - Content]',
-    defaultMemberCode: 'CLB-CONTENT',
     deskPosition: { x: -2, y: 0, z: 5.05, rotationY: Math.PI },
   },
   {
@@ -48,7 +44,6 @@ export const AGENT_ROLE_LIST: AgentRoleMetadata[] = [
     displayName: 'Video Auto',
     deskIndex: 4,
     defaultMemberPlaceholder: '[Thành viên - Video Auto]',
-    defaultMemberCode: 'CLB-VIDEO-AUTO',
     deskPosition: { x: -9.5, y: 0, z: -7.45, rotationY: Math.PI },
   },
   {
@@ -56,7 +51,6 @@ export const AGENT_ROLE_LIST: AgentRoleMetadata[] = [
     displayName: 'Editor',
     deskIndex: 5,
     defaultMemberPlaceholder: '[Thành viên - Editor]',
-    defaultMemberCode: 'CLB-EDITOR',
     deskPosition: { x: -4.5, y: 0, z: -7.45, rotationY: Math.PI },
   },
   {
@@ -64,7 +58,6 @@ export const AGENT_ROLE_LIST: AgentRoleMetadata[] = [
     displayName: 'Designer',
     deskIndex: 6,
     defaultMemberPlaceholder: '[Thành viên - Designer]',
-    defaultMemberCode: 'CLB-DESIGNER',
     deskPosition: { x: -6.5, y: 0, z: 5.05, rotationY: Math.PI },
   },
   {
@@ -72,7 +65,6 @@ export const AGENT_ROLE_LIST: AgentRoleMetadata[] = [
     displayName: 'Posting',
     deskIndex: 7,
     defaultMemberPlaceholder: '[Thành viên - Posting]',
-    defaultMemberCode: 'CLB-POSTING',
     deskPosition: { x: 14.5, y: 0, z: -7.95, rotationY: Math.PI },
   },
   {
@@ -80,7 +72,6 @@ export const AGENT_ROLE_LIST: AgentRoleMetadata[] = [
     displayName: 'Sales',
     deskIndex: 8,
     defaultMemberPlaceholder: '[Thành viên - Sales]',
-    defaultMemberCode: 'CLB-SALES',
     deskPosition: { x: 14.5, y: 0, z: -0.95, rotationY: Math.PI },
   },
   {
@@ -88,7 +79,6 @@ export const AGENT_ROLE_LIST: AgentRoleMetadata[] = [
     displayName: 'Support',
     deskIndex: 9,
     defaultMemberPlaceholder: '[Thành viên - Support]',
-    defaultMemberCode: 'CLB-SUPPORT',
     deskPosition: { x: 14.5, y: 0, z: 6.05, rotationY: Math.PI },
   },
   {
@@ -96,7 +86,6 @@ export const AGENT_ROLE_LIST: AgentRoleMetadata[] = [
     displayName: 'Finance',
     deskIndex: 10,
     defaultMemberPlaceholder: '[Thành viên - Finance]',
-    defaultMemberCode: 'CLB-FINANCE',
     deskPosition: { x: 9.5, y: 0, z: -7.95, rotationY: Math.PI },
   },
   {
@@ -104,7 +93,6 @@ export const AGENT_ROLE_LIST: AgentRoleMetadata[] = [
     displayName: 'Tech Lead',
     deskIndex: 11,
     defaultMemberPlaceholder: '[Thành viên - Tech Lead]',
-    defaultMemberCode: 'CLB-TECH-LEAD',
     deskPosition: { x: 4.5, y: 0, z: -7.95, rotationY: Math.PI },
   },
 ];

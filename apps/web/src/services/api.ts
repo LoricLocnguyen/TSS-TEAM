@@ -387,6 +387,18 @@ export function adminRegenerateCode(role: string, token?: string): Promise<Admin
   });
 }
 
+export interface AdminRotateAllCodesResponse {
+  rotated: number;
+  codes: Array<{ agentRole: string; code: string }>;
+}
+
+export function adminRotateAllMemberCodes(token?: string): Promise<AdminRotateAllCodesResponse> {
+  return requestJson<AdminRotateAllCodesResponse>(`${API_BASE_URL}/admin/member-codes/rotate-all`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
 // ========== CONTENT FILES (knowledge.md / content-log.md của bot Content) ==========
 export type ContentFileKey = 'knowledge' | 'content-log';
 

@@ -3,6 +3,7 @@ import { AGENT_ROLE_BY_KEY, StepStatus } from '@clb/shared';
 import { STATUS_VISUAL } from '../../config/officeTheme';
 import { MemberTabKey, useOfficeStore } from '../../stores/officeStore';
 import { AdminPanel } from './AdminPanel';
+import { MemberHarnessPanel } from './MemberHarnessPanel';
 import { ChatPanel } from './ChatPanel';
 import { MyAgentPanel } from './MyAgentPanel';
 import { MyTaskPanel } from './MyTaskPanel';
@@ -185,12 +186,16 @@ export function MemberWorkspaceDock() {
     : AGENT_ROLE_BY_KEY[auth.role]?.displayName || auth.role;
   const statusVisual = myAgent ? STATUS_VISUAL[myAgent.status] : null;
 
+  const isDirector = String(auth.role || '') === 'DIRECTOR';
   const tabs: Array<{ key: MemberTabKey; label: string; badge: number }> = [
     { key: 'task', label: '📌 Nhiệm vụ', badge: myTaskCount },
     { key: 'pipelines', label: '🔄 Dây chuyền', badge: 0 },
     { key: 'chat', label: '💬 Chat', badge: unreadChats },
     { key: 'notifications', label: '🔔 Báo', badge: unreadNotifications },
-    { key: 'admin', label: '⚙️ Quản trị', badge: 0 },
+    // Chỉ Giám đốc thấy Quản trị đầy đủ; thành viên thường/Content chỉ có tab Harness của riêng mình.
+    ...(isDirector
+      ? [{ key: 'admin' as MemberTabKey, label: '⚙️ Quản trị', badge: 0 }]
+      : [{ key: 'myharness' as MemberTabKey, label: '🧠 Harness', badge: 0 }]),
   ];
 
   const handleDragStart = (e: PointerEvent<HTMLDivElement>) => {
@@ -308,7 +313,7 @@ export function MemberWorkspaceDock() {
           </div>
 
           <div className="pointer-events-auto flex min-h-0 flex-1 flex-col rounded-2xl glass-panel p-3 shadow-2xl">
-            <div className="mb-2.5 grid grid-cols-4 gap-1 rounded-xl glass-tabs p-1">
+            <div className="mb-2.5 grid grid-cols-5 gap-1 rounded-xl glass-tabs p-1">
               {tabs.map((t) => {
                 const active = activeTab === t.key;
                 return (
@@ -338,7 +343,8 @@ export function MemberWorkspaceDock() {
               {activeTab === 'pipelines' && <PipelineBoard />}
               {activeTab === 'chat' && <ChatPanel />}
               {activeTab === 'notifications' && <NotificationsPanel />}
-              {activeTab === 'admin' && <AdminPanel />}
+              {activeTab === 'admin' && (isDirector ? <AdminPanel /> : <MemberHarnessPanel />)}
+              {activeTab === 'myharness' && <MemberHarnessPanel />}
             </div>
           </div>
         </aside>
@@ -381,11 +387,11 @@ export function MemberWorkspaceDock() {
 
         {mobileSnap !== 'peek' && (
           <>
-            <div className="mx-3 mb-2 grid grid-cols-5 gap-1 rounded-xl bg-[#101B28] p-1">
+            <div className="mx-3 mb-2 flex flex-wrap gap-1 rounded-xl bg-[#101B28] p-1">
               <button
                 type="button"
                 onClick={() => setMobileSection('agent')}
-                className={`rounded-lg py-1 text-[10px] font-bold ${
+                className={`min-w-[64px] flex-1 whitespace-nowrap rounded-lg px-1.5 py-1 text-[10px] font-bold ${
                   mobileSection === 'agent'
                     ? 'bg-[#57BFC0] text-[#17263A]'
                     : 'text-slate-300'
@@ -403,7 +409,7 @@ export function MemberWorkspaceDock() {
                       setMobileSection(t.key);
                       setActiveTab(t.key);
                     }}
-                    className={`rounded-lg py-1 text-[10px] font-bold ${
+                    className={`min-w-[64px] flex-1 whitespace-nowrap rounded-lg px-1.5 py-1 text-[10px] font-bold ${
                       active ? 'bg-[#57BFC0] text-[#17263A]' : 'text-slate-300'
                     }`}
                   >
@@ -424,6 +430,8 @@ export function MemberWorkspaceDock() {
               {mobileSection === 'pipelines' && <PipelineBoard />}
               {mobileSection === 'chat' && <ChatPanel />}
               {mobileSection === 'notifications' && <NotificationsPanel />}
+              {mobileSection === 'admin' && (isDirector ? <AdminPanel /> : <MemberHarnessPanel />)}
+              {mobileSection === 'myharness' && <MemberHarnessPanel />}
             </div>
           </>
         )}

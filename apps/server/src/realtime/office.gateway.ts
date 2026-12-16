@@ -62,6 +62,7 @@ import { InternalEventsService } from '../events/internal-events.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { IPositionStore, POSITION_STORE } from '../positions/position.store';
 import { REDIS_PUB_CLIENT, REDIS_SUB_CLIENT, RedisModule } from '../redis/redis.module';
+import { socketCorsOrigin } from '../common/cors';
 
 interface MemberSession {
   kind: 'member';
@@ -83,7 +84,7 @@ const BASIC_PROFANITY_PATTERN =
 @Injectable()
 @WebSocketGateway({
   cors: {
-    origin: process.env.CORS_ORIGIN || '*',
+    origin: socketCorsOrigin,
     credentials: true,
   },
 })
@@ -164,6 +165,9 @@ export class OfficeGateway implements OnGatewayConnection, OnGatewayDisconnect, 
       };
       this.sessions.set(client.id, session);
       await client.join(SOCKET_ROOMS.AGENTS);
+      if (session.role === AgentRole.DIRECTOR) {
+        await client.join(SOCKET_ROOMS.DIRECTORS);
+      }
 
       let sockets = this.agentSockets.get(decoded.sub);
       if (!sockets) {
@@ -776,6 +780,42 @@ export class OfficeGateway implements OnGatewayConnection, OnGatewayDisconnect, 
       stepTitle: payload.stepTitle,
     };
     this.server.to(SOCKET_ROOMS.GUESTS).emit(SOCKET_EVENTS.PIPELINE_HANDOFF, guestPayload);
+  }
+
+  // ===== Harness realtime (Vòng 1A): nội bộ theo phòng quyền, guest chỉ nhận tóm tắt công khai =====
+  broadcastHarnessRun(payload: { runId: string; agentId: string; status: string; skillKey?: string; changeSetId?: string | null; errorCode?: string | null }): void {
+    const internal = { ...payload, errorCode: payload.errorCode ?? null };
+    this.server.to([SOCKET_ROOMS.AGENTS, SOCKET_ROOMS.DIRECTORS]).emit(SOCKET_EVENTS.HARNESS_RUN, internal);
+    // Tóm tắt công khai cho cả 3 phòng, chỉ có agentId + trạng thái, không nội dung/chi phí.
+    this.server.to([SOCKET_ROOMS.AGENTS, SOCKET_ROOMS.DIRECTORS, SOCKET_ROOMS.GUESTS]).emit(SOCKET_EVENTS.HARNESS_PUBLIC, {
+      kind: 'run',
+      agentId: payload.agentId,
+      status: payload.status,
+    });
+  }
+
+  broadcastHarnessChangeSet(payload: { changeSetId: string; agentId: string; status: string; riskLevel: string; kind: string }): void {
+    this.server.to([SOCKET_ROOMS.AGENTS, SOCKET_ROOMS.DIRECTORS]).emit(SOCKET_EVENTS.HARNESS_CHANGESET, payload);
+    this.server.to([SOCKET_ROOMS.AGENTS, SOCKET_ROOMS.DIRECTORS, SOCKET_ROOMS.GUESTS]).emit(SOCKET_EVENTS.HARNESS_PUBLIC, {
+      kind: 'changeset',
+      agentId: payload.agentId,
+      status: payload.status,
+      riskLevel: payload.riskLevel,
+    });
+  }
+
+  broadcastHarnessApproval(payload: { changeSetId: string; decision: string; approverRole: string; status: string; agentId?: string | null }): void {
+    this.server.to([SOCKET_ROOMS.AGENTS, SOCKET_ROOMS.DIRECTORS]).emit(SOCKET_EVENTS.HARNESS_APPROVAL, payload);
+    this.server.to([SOCKET_ROOMS.AGENTS, SOCKET_ROOMS.DIRECTORS, SOCKET_ROOMS.GUESTS]).emit(SOCKET_EVENTS.HARNESS_PUBLIC, {
+      kind: 'approval',
+      agentId: payload.agentId ?? null,
+      status: payload.status,
+    });
+  }
+
+  broadcastHarnessBudget(payload: { agentId: string; reason?: string | null; status: string }): void {
+    // Ngân sách/chi phí là dữ liệu nội bộ: không phát cho guest.
+    this.server.to([SOCKET_ROOMS.AGENTS, SOCKET_ROOMS.DIRECTORS]).emit(SOCKET_EVENTS.HARNESS_BUDGET, payload);
   }
 
   broadcastSystemNotify(payload: SystemNotifyPayload): void {

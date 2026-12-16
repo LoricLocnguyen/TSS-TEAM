@@ -18,6 +18,7 @@ import { AuthenticatedMember } from '../auth/member-auth.guard';
 import { InternalEventsService } from '../events/internal-events.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { OfficeGateway } from '../realtime/office.gateway';
+import { IdempotencyService } from '../common/idempotency.service';
 
 export interface CreatePipelineStepInput {
   title: string;
@@ -37,6 +38,7 @@ export class PipelinesService {
     private readonly prisma: PrismaService,
     private readonly gateway: OfficeGateway,
     private readonly internalEvents: InternalEventsService,
+    private readonly idempotency: IdempotencyService,
   ) {}
 
   async findAll() {
@@ -412,6 +414,26 @@ export class PipelinesService {
    * Người thật phụ trách bước (hoặc Giám đốc) xác nhận hoàn thành -> kích hoạt handoff.
    */
   async completeStep(
+    pipelineId: string,
+    stepId: string,
+    actor: AuthenticatedMember,
+    outputPayload?: unknown,
+    idempotencyKey?: string,
+  ) {
+    // Khóa idempotency: bấm hai lần cùng key chỉ tạo một handoff.
+    const idem = await this.idempotency.execute(
+      `pipeline.complete:${pipelineId}:${stepId}`,
+      idempotencyKey,
+      actor.agentId,
+      async () => this.completeStepInner(pipelineId, stepId, actor, outputPayload),
+    );
+    if (idem.replayed) {
+      return this.findOne(pipelineId);
+    }
+    return idem.result;
+  }
+
+  private async completeStepInner(
     pipelineId: string,
     stepId: string,
     actor: AuthenticatedMember,

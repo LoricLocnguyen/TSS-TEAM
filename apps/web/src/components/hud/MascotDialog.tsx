@@ -37,7 +37,7 @@ export function MascotGuideButton() {
     <button
       type="button"
       onClick={startGuidedTour}
-      className="pointer-events-auto absolute bottom-20 left-3 z-30 rounded-full border border-[#F06FC2]/70 bg-[#101B28]/90 px-3.5 py-2 text-xs font-bold text-pink-100 shadow-xl backdrop-blur transition-colors hover:bg-[#F06FC2] hover:text-[#101B28] md:bottom-24"
+      className="pointer-events-auto absolute bottom-3 left-3 z-30 rounded-full border border-[#F06FC2]/70 bg-[#101B28]/90 px-3.5 py-2 text-xs font-bold text-pink-100 shadow-xl backdrop-blur transition-colors hover:bg-[#F06FC2] hover:text-[#101B28] md:bottom-4 md:left-[600px]"
       aria-label="Hướng dẫn"
     >
       🦊 Hướng dẫn

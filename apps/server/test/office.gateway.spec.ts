@@ -49,7 +49,7 @@ function createInMemoryPrismaMock() {
 
   const memberCodes = AGENT_ROLE_LIST.map((m) => ({
     id: `mc-${m.role.toLowerCase()}`,
-    code: m.defaultMemberCode,
+    code: 'TEST-' + m.role.replace(/_/g, '-'),
     agentId: `agent-${m.role.toLowerCase()}`,
   }));
 
@@ -355,7 +355,7 @@ describe('Backend Core (Phần 1) — REST + Socket.io Gateway', () => {
 
     const okRes = await request(app.getHttpServer())
       .post('/api/auth/web-login')
-      .send({ memberCode: 'CLB-CONTENT' })
+      .send({ memberCode: 'TEST-CONTENT' })
       .expect(200);
 
     expect(okRes.body.token).toBeTruthy();
@@ -381,14 +381,14 @@ describe('Backend Core (Phần 1) — REST + Socket.io Gateway', () => {
   it('Realtime MOVE, STATUS, CHAT, security & guest rate-limit work end-to-end', async () => {
     const loginRes = await request(app.getHttpServer())
       .post('/api/auth/web-login')
-      .send({ memberCode: 'CLB-CONTENT' })
+      .send({ memberCode: 'TEST-CONTENT' })
       .expect(200);
     const { token, agentId } = loginRes.body as { token: string; agentId: string };
 
     // Connect Member B2 (in room:agents) and Guest B (in room:guests) to verify both rooms receive broadcasts
     const directorLogin = await request(app.getHttpServer())
       .post('/api/auth/web-login')
-      .send({ memberCode: 'CLB-DIRECTOR' })
+      .send({ memberCode: 'TEST-DIRECTOR' })
       .expect(200);
     const memberB2Socket = await connectSocket({ auth: { token: directorLogin.body.token } });
 
@@ -517,7 +517,7 @@ describe('Backend Core (Phần 1) — REST + Socket.io Gateway', () => {
   it('Guest comment filtering, rate-limit, pipeline:handoff broadcast to room:guests & pipeline step auth guard', async () => {
     const directorLogin = await request(app.getHttpServer())
       .post('/api/auth/web-login')
-      .send({ memberCode: 'CLB-DIRECTOR' })
+      .send({ memberCode: 'TEST-DIRECTOR' })
       .expect(200);
     const memberSocket = await connectSocket({ auth: { token: directorLogin.body.token } });
     const guestA = await connectSocket();
@@ -604,13 +604,13 @@ describe('Backend Core (Phần 1) — REST + Socket.io Gateway', () => {
   it('Vá 1-4: pipeline API redaction/auth, private chat isolation, guest history API & impersonation block', async () => {
     const loginRes = await request(app.getHttpServer())
       .post('/api/auth/web-login')
-      .send({ memberCode: 'CLB-CONTENT' })
+      .send({ memberCode: 'TEST-CONTENT' })
       .expect(200);
     const memberToken = loginRes.body.token as string;
 
     const dirLogin = await request(app.getHttpServer())
       .post('/api/auth/web-login')
-      .send({ memberCode: 'CLB-DIRECTOR' })
+      .send({ memberCode: 'TEST-DIRECTOR' })
       .expect(200);
     const dirToken = dirLogin.body.token as string;
 
@@ -732,7 +732,7 @@ describe('Backend Core (Phần 1) — REST + Socket.io Gateway', () => {
   it('Position relay rejects out-of-bounds, invalid and too-fast packets', async () => {
     const loginRes = await request(app.getHttpServer())
       .post('/api/auth/web-login')
-      .send({ memberCode: 'CLB-CONTENT' })
+      .send({ memberCode: 'TEST-CONTENT' })
       .expect(200);
     const { token, agentId } = loginRes.body as { token: string; agentId: string };
     const socket = await connectSocket({ auth: { token } });
@@ -816,11 +816,11 @@ describe('Backend Core (Phần 1) — REST + Socket.io Gateway', () => {
   it('Cafe poses sync to guests and one seat cannot host two agents', async () => {
     const content = await request(app.getHttpServer())
       .post('/api/auth/web-login')
-      .send({ memberCode: 'CLB-CONTENT' })
+      .send({ memberCode: 'TEST-CONTENT' })
       .expect(200);
     const director = await request(app.getHttpServer())
       .post('/api/auth/web-login')
-      .send({ memberCode: 'CLB-DIRECTOR' })
+      .send({ memberCode: 'TEST-DIRECTOR' })
       .expect(200);
 
     const contentSocket = await connectSocket({ auth: { token: content.body.token } });
@@ -961,8 +961,8 @@ describe('Phần 6.1: emote, chat bubble privacy, cooldown', () => {
   }
 
   it('emote chỉ cho chính mình, có cooldown, phát cho thành viên khác và guest; guest không gửi thay', async () => {
-    const contentRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'CLB-CONTENT' }).expect(200);
-    const directorRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'CLB-DIRECTOR' }).expect(200);
+    const contentRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'TEST-CONTENT' }).expect(200);
+    const directorRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'TEST-DIRECTOR' }).expect(200);
     const contentSocket = await connectSocket({ auth: { token: contentRes.body.token } });
     const directorSocket = await connectSocket({ auth: { token: directorRes.body.token } });
     const guestSocket = await connectSocket();
@@ -1007,8 +1007,8 @@ describe('Phần 6.1: emote, chat bubble privacy, cooldown', () => {
   });
 
   it('chat riêng: bong bóng chat chỉ tới người gửi/người nhận, guest không thấy nội dung; chat công khai guest thấy bong bóng cắt 80 ký tự', async () => {
-    const contentRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'CLB-CONTENT' }).expect(200);
-    const directorRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'CLB-DIRECTOR' }).expect(200);
+    const contentRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'TEST-CONTENT' }).expect(200);
+    const directorRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'TEST-DIRECTOR' }).expect(200);
     const contentSocket = await connectSocket({ auth: { token: contentRes.body.token } });
     const directorSocket = await connectSocket({ auth: { token: directorRes.body.token } });
     const guestSocket = await connectSocket();
@@ -1097,8 +1097,8 @@ describe('Phần 6.2: cafe item, jukebox sync & auth', () => {
   }
 
   it('CAFE_ITEM: chủ sở hữu đổi món, đồng bộ cho thành viên khác và guest; món hỏng bị từ chối; guest/khác chủ bị chặn', async () => {
-    const contentRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'CLB-CONTENT' }).expect(200);
-    const directorRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'CLB-DIRECTOR' }).expect(200);
+    const contentRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'TEST-CONTENT' }).expect(200);
+    const directorRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'TEST-DIRECTOR' }).expect(200);
     const contentSocket = await connectSocket({ auth: { token: contentRes.body.token } });
     const directorSocket = await connectSocket({ auth: { token: directorRes.body.token } });
     const guestSocket = await connectSocket();
@@ -1153,8 +1153,8 @@ describe('Phần 6.2: cafe item, jukebox sync & auth', () => {
   });
 
   it('CAFE_JUKEBOX: đúng khoảng cách đổi bài được và phát cho mọi người kể cả guest; quá xa/track hỏng bị từ chối; guest đổi bài bị chặn', async () => {
-    const contentRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'CLB-CONTENT' }).expect(200);
-    const directorRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'CLB-DIRECTOR' }).expect(200);
+    const contentRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'TEST-CONTENT' }).expect(200);
+    const directorRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'TEST-DIRECTOR' }).expect(200);
     const contentSocket = await connectSocket({ auth: { token: contentRes.body.token } });
     const directorSocket = await connectSocket({ auth: { token: directorRes.body.token } });
     const guestSocket = await connectSocket();
@@ -1225,7 +1225,7 @@ describe('Phần 6.2: cafe item, jukebox sync & auth', () => {
     // Client kết nối sau không bắt được snapshot phát ngay khi connect trong test
     // vì lắng nghe đăng ký sau connect; thay bằng cách: mở phiên mới, rồi
     // đổi bài từ phiên cũ (vẫn đứng gần jukebox) — phiên mới phải nhận cafe:jukebox.
-    const contentRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'CLB-CONTENT' }).expect(200);
+    const contentRes = await request(app.getHttpServer()).post('/api/auth/web-login').send({ memberCode: 'TEST-CONTENT' }).expect(200);
     const changerSocket = await connectSocket({ auth: { token: contentRes.body.token } });
     // Đưa changer tới jukebox: điểm nhanh cafe + đi bộ hợp lệ (giống test trước)
     await new Promise((r) => setTimeout(r, 70));

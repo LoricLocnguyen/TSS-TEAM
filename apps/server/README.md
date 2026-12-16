@@ -43,7 +43,7 @@ npm run test:server
 
 - `GET /api/agents` — Trả danh sách 11 agent kèm trạng thái DB và tọa độ hiện tại từ `PositionStore` (RAM).
 - `POST /api/auth/web-login` `{ memberCode }` — Xác thực mã thành viên, trả `{ token, agentId, agent }`.
-  - Mã seed mẫu: `CLB-DIRECTOR`, `CLB-MARKETING`, `CLB-CONTENT`, `CLB-VIDEO-AUTO`, `CLB-EDITOR`, `CLB-DESIGNER`, `CLB-POSTING`, `CLB-SALES`, `CLB-SUPPORT`, `CLB-FINANCE`, `CLB-TECH-LEAD`.
+  - Mã thành viên: seed lần đầu sinh mã ngẫu nhiên cho từng vai và in ra console một lần; không lưu mã mặc định trong repo.
 - `GET /api/pipelines`, `GET /api/pipelines/:id` — Xem danh sách/chi tiết dây chuyền kèm các bước, agent phụ trách và log chuyển trạng thái.
 - `POST /api/pipelines` `{ title, description?, steps: [{ title, assignedRole }] }` — Tạo dây chuyền mới (bước 1 `RUNNING`, các bước sau `PENDING`).
 - `POST /api/pipelines/:id/steps/:stepId/report-done` `{ outputPayload? }` — (Header `Authorization: Bearer <token>`) Agent báo đã làm xong (`RUNNING → AWAITING_HUMAN`).
@@ -96,7 +96,7 @@ curl -X POST "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook" \
 ```
 
 ### Bước 5: Bộ lệnh Telegram hỗ trợ
-- `/start` (hoặc `/start CLB-CONTENT`) — Gắn tài khoản Telegram với agent theo mã thành viên.
+- `/start` (hoặc `/start <mã thành viên>`) — Gắn tài khoản Telegram với agent theo mã thành viên.
 - `/status` — Xem trạng thái agent và bước nhiệm vụ đang giữ.
 - `/task` — Xem chi tiết bước hiện tại và input từ bước trước.
 - `/done [ghi chú/link]` — Báo hoàn thành bước hiện tại và kích hoạt handoff.

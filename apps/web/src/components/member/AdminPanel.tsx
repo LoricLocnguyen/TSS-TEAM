@@ -8,11 +8,13 @@ import {
   fetchAdminBackups,
   adminUpdateAgent,
   adminRegenerateCode,
+  adminRotateAllMemberCodes,
   ContentFileResponse,
   downloadContentFile,
   fetchContentFile,
   saveKnowledgeContent,
 } from '../../services/api';
+import { HarnessAdminConsole } from './HarnessAdminConsole';
 
 type AgentSummary = {
   id: string;
@@ -94,7 +96,11 @@ const MAX_KNOWLEDGE_BYTES = 200 * 1024;
 
 export function AdminPanel() {
   const auth = useOfficeStore((s) => s.auth);
-  const [activeTab, setActiveTab] = useState<'agents' | 'guests' | 'pipelines' | 'stats' | 'backups' | 'content'>('agents');
+  const adminSection = useOfficeStore((s) => s.adminSection);
+  const setAdminSection = useOfficeStore((s) => s.setAdminSection);
+  const [activeTab, setActiveTab] = useState<'agents' | 'guests' | 'pipelines' | 'stats' | 'backups' | 'content' | 'harness'>('agents');
+  const [generatedCodes, setGeneratedCodes] = useState<{ title: string; codes: Array<{ role: string; code: string }> } | null>(null);
+  const [rotatingAll, setRotatingAll] = useState(false);
   const [agents, setAgents] = useState<AgentSummary[]>([]);
   const [guests, setGuests] = useState<GuestSummary[]>([]);
   const [pipelines, setPipelines] = useState<PipelineSummary[]>([]);
@@ -213,8 +219,17 @@ export function AdminPanel() {
   // Check director role
   const isDirector = auth?.role === 'DIRECTOR';
 
+  // Mở thẳng mục Harness khi bấm nút từ thẻ agent 3D.
+  useEffect(() => {
+    if (adminSection === 'harness') {
+      setActiveTab('harness');
+      setAdminSection(null);
+    }
+  }, [adminSection, setAdminSection]);
+
   useEffect(() => {
     if (!isDirector) return;
+    if (activeTab === 'harness') return; // HarnessAdminConsole tự nạp dữ liệu riêng
     loadData();
   }, [isDirector, activeTab]);
 
@@ -264,13 +279,32 @@ export function AdminPanel() {
   };
 
   const handleRegenerateCode = async (role: string) => {
-    if (!confirm(`Tạo mã thành viên mới cho ${role}? Mã cũ sẽ vô hiệu.`)) return;
+    if (!confirm(`Tạo mã thành viên mới cho ${role}? Mã cũ sẽ vô hiệu ngay.`)) return;
     try {
       const result = await adminRegenerateCode(role, token);
-      alert(`Mã mới: ${result.code}`);
+      // Mã mới chỉ hiện một lần trong hộp thoại cho Giám đốc; không ghi console/log.
+      setGeneratedCodes({ title: `Mã mới cho ${result.agentRole}`, codes: [{ role: result.agentRole, code: result.code }] });
       loadData();
     } catch (e) {
       alert('Tạo mã thất bại: ' + (e as Error).message);
+    }
+  };
+
+  const handleRotateAll = async () => {
+    if (rotatingAll) return;
+    const ok = confirm(
+      'Rotate TOÀN BỘ mã thành viên (11 vai trò)?\nMã cũ sẽ vô hiệu ngay. Mã mới chỉ hiển thị MỘT LẦN trong hộp thoại này, không ghi log/audit.',
+    );
+    if (!ok) return;
+    setRotatingAll(true);
+    try {
+      const result = await adminRotateAllMemberCodes(token);
+      setGeneratedCodes({ title: `Đã rotate ${result.rotated} mã thành viên`, codes: result.codes.map((c) => ({ role: c.agentRole, code: c.code })) });
+      loadData();
+    } catch (e) {
+      alert('Rotate mã thất bại: ' + (e as Error).message);
+    } finally {
+      setRotatingAll(false);
     }
   };
 
@@ -308,6 +342,7 @@ export function AdminPanel() {
           { id: 'stats', label: '📊 Thống kê' },
           { id: 'backups', label: '💾 Sao lưu' },
           { id: 'content', label: '📄 Tài liệu Content' },
+          { id: 'harness', label: '🧠 Harness' },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -327,6 +362,20 @@ export function AdminPanel() {
       <div className="min-w-0 flex-1 overflow-auto">
         {activeTab === 'agents' && (
           <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-950/30 p-2.5">
+              <div className="min-w-0 text-[10.5px] text-rose-100">
+                <b>Bảo mật mã thành viên:</b> mã cũ có thể đã lộ. Rotate toàn bộ mã để vô hiệu ngay; audit chỉ ghi số lượng, không ghi mã.
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleRotateAll()}
+                disabled={rotatingAll}
+                data-testid="rotate-all-member-codes"
+                className="shrink-0 whitespace-nowrap rounded border border-rose-400/60 bg-rose-900/60 px-3 py-1.5 text-[10.5px] font-bold text-rose-50 disabled:opacity-50"
+              >
+                {rotatingAll ? 'Đang rotate…' : '🔐 Rotate toàn bộ mã (11)'}
+              </button>
+            </div>
             {agents.map((agent) => (
               <div
                 key={agent.id}
@@ -695,6 +744,37 @@ export function AdminPanel() {
                 </section>
               </>
             )}
+          </div>
+        )}
+
+        {activeTab === 'harness' && <HarnessAdminConsole />}
+
+        {/* Hộp thoại mã thành viên mới: chỉ hiển thị một lần, không ghi log */}
+        {generatedCodes && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3" data-testid="generated-codes-modal">
+            <div className="glass-panel-admin w-full max-w-lg min-w-0 rounded-2xl p-4">
+              <h3 className="text-sm font-bold text-white">{generatedCodes.title}</h3>
+              <div className="mt-1 rounded-lg border border-amber-500/50 bg-amber-950/40 p-2 text-[10.5px] text-amber-100">
+                ⚠️ Mã mới chỉ hiển thị MỘT LẦN. Hãy sao chép và gửi riêng cho từng thành viên. Không dán vào chat nhóm, báo cáo hay commit. Đóng hộp thoại là không xem lại được.
+              </div>
+              <div className="mt-2 max-h-[50vh] space-y-1 overflow-y-auto">
+                {generatedCodes.codes.map((c) => (
+                  <div key={c.role} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/25 px-2 py-1.5 text-[11px]">
+                    <span className="font-bold text-slate-200">{c.role}</span>
+                    <code className="select-all break-all rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-emerald-200">{c.code}</code>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setGeneratedCodes(null)}
+                  className="glass-btn-primary rounded px-4 py-1.5 text-xs font-bold text-[#17263A]"
+                >
+                  Tôi đã lưu mã, đóng
+                </button>
+              </div>
+            </div>
           </div>
         )}
 

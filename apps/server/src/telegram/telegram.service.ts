@@ -157,7 +157,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
       this.awaitingLinkUsers.add(tgId);
       await this.replyText(
         ctx,
-        '👋 Chào mừng đến với Văn phòng 3D CLB AI Agent!\nVui lòng nhập mã gắn kết thành viên (ví dụ: CLB-CONTENT) để liên kết tài khoản Telegram với agent của bạn.',
+        '👋 Chào mừng đến với Văn phòng 3D CLB AI Agent!\nVui lòng nhập mã gắn kết thành viên (mã do CLB cấp) để liên kết tài khoản Telegram với agent của bạn.',
       );
     });
 
@@ -369,7 +369,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
       if (!linked) {
         await this.replyText(
           ctx,
-          '⚠️ Tài khoản của bạn chưa gắn kết với agent nào. Gõ /start rồi nhập mã thành viên (vd: CLB-CONTENT).',
+          '⚠️ Tài khoản của bạn chưa gắn kết với agent nào. Gõ /start rồi nhập mã thành viên (mã do CLB cấp).',
         );
         return;
       }
@@ -406,7 +406,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
       this.awaitingLinkUsers.add(tgId);
       await this.replyText(
         ctx,
-        `❌ Mã gắn kết "${rawCode.trim()}" không đúng. Vui lòng kiểm tra lại và nhập mã hợp lệ (ví dụ: CLB-CONTENT):`,
+        `❌ Mã gắn kết "${rawCode.trim()}" không đúng. Vui lòng kiểm tra lại và nhập mã hợp lệ (mã do CLB cấp):`,
       );
       return;
     }
@@ -463,7 +463,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
     if (!agent) {
       await this.replyText(
         ctx,
-        '⚠️ Bạn chưa gắn kết tài khoản Telegram với agent nào.\nHãy gõ /start và nhập mã gắn kết (ví dụ: CLB-CONTENT) để bắt đầu.',
+        '⚠️ Bạn chưa gắn kết tài khoản Telegram với agent nào.\nHãy gõ /start và nhập mã gắn kết (mã do CLB cấp) để bắt đầu.',
       );
       return null;
     }

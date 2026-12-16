@@ -1,3 +1,4 @@
+import * as crypto from 'crypto';
 import {
   PrismaClient,
   AgentRole as PrismaAgentRole,
@@ -5,8 +6,23 @@ import {
   StepStatus as PrismaStepStatus,
 } from '@prisma/client';
 import { AGENT_ROLE_LIST, DEFAULT_AVATAR_MODEL } from '@clb/shared';
+import {
+  HARNESS_TOOLS,
+  HARNESS_SKILLS,
+  HARNESS_MODEL_ROUTES,
+  HARNESS_AGENT_SKILLS,
+} from './harness-seed';
 
 const prisma = new PrismaClient();
+
+/** Sinh mã thành viên ngẫu nhiên khi seed lần đầu; không lưu mã mặc định trong repo public. */
+function generateMemberCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.randomBytes(10);
+  let out = '';
+  for (let i = 0; i < 10; i += 1) out += chars[bytes[i] % chars.length];
+  return `MEM-${out}`;
+}
 
 const SAMPLE_PIPELINE_TITLE = 'Sản xuất video TikTok';
 
@@ -34,14 +50,123 @@ async function main() {
 
     agentIdByRole.set(meta.role, agent.id);
 
-    await prisma.memberCode.upsert({
-      where: { agentId: agent.id },
-      update: { code: meta.defaultMemberCode },
+    const existingCode = await prisma.memberCode.findUnique({ where: { agentId: agent.id } });
+    if (!existingCode) {
+      const code = generateMemberCode();
+      await prisma.memberCode.create({ data: { code, agentId: agent.id } });
+      // Chỉ in ra console local MỘT LẦN khi seed lần đầu để chủ dự án ghi lại; không lưu vào repo.
+      console.log(`[seed] Mã đăng nhập mới cho ${meta.role}: ${code}`);
+    }
+  }
+
+  // ===== Seed Harness: ToolDefinition, SkillDefinition, ModelRoute, AgentProfile, AgentSkill =====
+  console.log('Seeding Harness registry (tools, skills, model routes, agent profiles)...');
+  for (const tool of HARNESS_TOOLS) {
+    await prisma.toolDefinition.upsert({
+      where: { key: tool.key },
+      update: {
+        name: tool.name,
+        purpose: tool.purpose,
+        access: tool.access,
+        riskLevel: tool.riskLevel as any,
+        requiresApproval: tool.requiresApproval,
+        enabled: true,
+      },
       create: {
-        code: meta.defaultMemberCode,
-        agentId: agent.id,
+        key: tool.key,
+        name: tool.name,
+        purpose: tool.purpose,
+        access: tool.access,
+        riskLevel: tool.riskLevel as any,
+        requiresApproval: tool.requiresApproval,
+        enabled: true,
       },
     });
+  }
+
+  const skillIdByKey = new Map<string, string>();
+  for (const skill of HARNESS_SKILLS) {
+    const row = await prisma.skillDefinition.upsert({
+      where: { key: skill.key },
+      update: {
+        name: skill.name,
+        description: skill.description,
+        inputSchema: skill.inputSchema as any,
+        outputSchema: skill.outputSchema as any,
+        allowedTools: [...skill.allowedTools],
+        riskLevel: skill.riskLevel as any,
+        modelTier: skill.modelTier,
+        enabled: true,
+      },
+      create: {
+        key: skill.key,
+        name: skill.name,
+        description: skill.description,
+        inputSchema: skill.inputSchema as any,
+        outputSchema: skill.outputSchema as any,
+        allowedTools: [...skill.allowedTools],
+        riskLevel: skill.riskLevel as any,
+        modelTier: skill.modelTier,
+        enabled: true,
+      },
+    });
+    skillIdByKey.set(skill.key, row.id);
+  }
+
+  for (const route of HARNESS_MODEL_ROUTES) {
+    await prisma.modelRoute.upsert({
+      where: { key: route.key },
+      update: {
+        taskType: route.taskType,
+        tier: route.tier,
+        primaryModelVar: route.primaryModelVar,
+        fallbackModelVar: route.fallbackModelVar,
+        maxTokens: route.maxTokens,
+        enabled: true,
+      },
+      create: {
+        key: route.key,
+        taskType: route.taskType,
+        tier: route.tier,
+        primaryModelVar: route.primaryModelVar,
+        fallbackModelVar: route.fallbackModelVar,
+        maxTokens: route.maxTokens,
+        enabled: true,
+      },
+    });
+  }
+
+  for (const meta of AGENT_ROLE_LIST) {
+    const agentId = agentIdByRole.get(meta.role)!;
+    const profile = await prisma.agentProfile.upsert({
+      where: { agentId },
+      update: {
+        primaryModelVar: 'FREELLM_MODEL',
+        fallbackModelVar: 'FREELLM_MODEL_HEAVY',
+        enabled: true,
+      },
+      create: {
+        agentId,
+        description: `Hồ sơ Harness cho vai ${meta.role}`,
+        primaryModelVar: 'FREELLM_MODEL',
+        fallbackModelVar: 'FREELLM_MODEL_HEAVY',
+        enabled: true,
+        maxSteps: 5,
+        maxRetries: 2,
+        maxTokens: 4000,
+        maxCostUsd: 0.5,
+        maxDurationSec: 60,
+      },
+    });
+    for (const skillKey of HARNESS_AGENT_SKILLS[meta.role] || []) {
+      const skillId = skillIdByKey.get(skillKey);
+      if (!skillId) continue;
+      await prisma.agentSkill.upsert({
+        where: { agentProfileId_skillId: { agentProfileId: profile.id, skillId } },
+        update: { enabled: true },
+        create: { agentProfileId: profile.id, skillId, enabled: true },
+      });
+    }
   }
 
   const existingSample = await prisma.taskPipeline.findFirst({

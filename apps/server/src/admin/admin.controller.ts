@@ -4,6 +4,7 @@ import {
   Get,
   Post,
   Param,
+  Req,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -62,9 +63,15 @@ export class AdminController {
 
   @Post('agents/:role/regenerate-code')
   @HttpCode(HttpStatus.OK)
-  async regenerateMemberCode(@Param('role') role: string) {
+  async regenerateMemberCode(@Param('role') role: string, @Req() req: any) {
     const agentRole = role.toUpperCase() as AgentRole;
-    return this.adminService.regenerateMemberCode(agentRole);
+    return this.adminService.regenerateMemberCode(agentRole, req.member);
+  }
+
+  @Post('member-codes/rotate-all')
+  @HttpCode(HttpStatus.OK)
+  async rotateAllMemberCodes(@Req() req: any) {
+    return this.adminService.rotateAllMemberCodes(req.member);
   }
 
   // Backup endpoints

@@ -94,8 +94,9 @@ export class PipelinesController {
     @Param('stepId') stepId: string,
     @Req() req: RequestWithMember,
     @Body() body: { outputPayload?: unknown },
+    @Headers('idempotency-key') idempotencyKey?: string,
   ) {
-    return this.pipelinesService.completeStep(id, stepId, req.member, body?.outputPayload);
+    return this.pipelinesService.completeStep(id, stepId, req.member, body?.outputPayload, idempotencyKey);
   }
 
   @Post(':id/steps/:stepId/reject')

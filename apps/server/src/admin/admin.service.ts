@@ -1,5 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import * as crypto from 'crypto';
 import { AgentRole, AgentStatus } from '@clb/shared';
+import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { IPositionStore, POSITION_STORE } from '../positions/position.store';
 import { Inject } from '@nestjs/common';
@@ -51,6 +53,7 @@ export class AdminService {
     private readonly prisma: PrismaService,
     @Inject(POSITION_STORE) private readonly positionStore: IPositionStore,
     private readonly configService: ConfigService,
+    @Optional() private readonly audit?: AuditService,
   ) {}
 
   async getAllAgents(): Promise<AgentSummary[]> {
@@ -132,33 +135,69 @@ export class AdminService {
     });
   }
 
-  async regenerateMemberCode(agentRole: AgentRole) {
+  /** Cấp lại mã cho 1 vai trò: vô hiệu mã cũ, tạo mã mới, ghi audit (không ghi mã). */
+  async regenerateMemberCode(agentRole: AgentRole, actor?: { agentId: string; role: string }) {
     const agent = await this.prisma.agent.findUnique({ where: { role: agentRole } });
     if (!agent) {
       throw new Error(`Agent with role ${agentRole} not found`);
     }
 
-    // Delete old code
-    await this.prisma.memberCode.deleteMany({ where: { agentId: agent.id } });
-
-    // Generate new 8-char code
     const newCode = this.generateCode();
-
-    const memberCode = await this.prisma.memberCode.create({
-      data: {
-        code: newCode,
-        agentId: agent.id,
-      },
+    const memberCode = await this.prisma.$transaction(async (tx) => {
+      await tx.memberCode.deleteMany({ where: { agentId: agent.id } });
+      return tx.memberCode.create({ data: { code: newCode, agentId: agent.id } });
     });
 
+    await this.audit?.log({
+      actorId: actor?.agentId ?? null,
+      actorRole: actor?.role ?? null,
+      action: 'member_code.rotate',
+      targetType: 'agent',
+      targetId: agent.id,
+      metadata: { role: agent.role, scope: 'single' },
+    });
+
+    // Mã mới chỉ trả một lần cho Giám đốc trong UI; không ghi log/audit/báo cáo.
     return { code: memberCode.code, agentRole: agent.role };
+  }
+
+  /**
+   * Rotate toàn bộ mã thành viên: sinh mã ngẫu nhiên mới cho cả 11 agent,
+   * xóa toàn bộ mã cũ trong một transaction (mã cũ đăng nhập thất bại ngay),
+   * ghi audit tổng hợp không chứa mã.
+   */
+  async rotateAllMemberCodes(actor?: { agentId: string; role: string }) {
+    const agents = await this.prisma.agent.findMany({ orderBy: { deskIndex: 'asc' } });
+    if (agents.length === 0) throw new Error('Chưa có agent nào để rotate mã');
+    const generated = agents.map((agent) => ({ agentId: agent.id, role: agent.role, code: this.generateCode() }));
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.memberCode.deleteMany({});
+      for (const item of generated) {
+        await tx.memberCode.create({ data: { code: item.code, agentId: item.agentId } });
+      }
+    });
+
+    await this.audit?.log({
+      actorId: actor?.agentId ?? null,
+      actorRole: actor?.role ?? null,
+      action: 'member_code.rotate_all',
+      targetType: 'member_code',
+      targetId: 'all',
+      metadata: { count: generated.length, roles: generated.map((g) => g.role) },
+    });
+
+    return {
+      rotated: generated.length,
+      codes: generated.map((g) => ({ agentRole: g.role, code: g.code })),
+    };
   }
 
   private generateCode(): string {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let code = '';
-    for (let i = 0; i < 8; i++) {
-      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    for (let i = 0; i < 10; i++) {
+      code += chars.charAt(crypto.randomInt(0, chars.length));
     }
     return code;
   }

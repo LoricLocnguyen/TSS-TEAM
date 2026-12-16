@@ -5,6 +5,7 @@ import { json, urlencoded } from 'express';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
+import { corsOriginCallback, getAllowedCorsOrigins } from './common/cors';
 
 function loadDotEnvIfNeeded(): void {
   const candidates = [
@@ -42,10 +43,16 @@ async function bootstrap() {
   app.use(json({ limit: '1mb' }));
   app.use(urlencoded({ extended: true, limit: '1mb' }));
   app.setGlobalPrefix('api');
+  // CORS chặt: chỉ origin web local hoặc domain trong CORS_ORIGIN (không wildcard).
+  // Request không có Origin (curl/health) vẫn đi qua; origin lạ không nhận CORS header.
   app.enableCors({
-    origin: process.env.CORS_ORIGIN || '*',
+    origin: corsOriginCallback,
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'x-bridge-secret'],
   });
+  const allowedOrigins = getAllowedCorsOrigins();
+  console.log(`[CORS] Cho phép origin: ${allowedOrigins.join(', ')}`);
 
   const port = Number(process.env.PORT || 3001);
   await app.listen(port);

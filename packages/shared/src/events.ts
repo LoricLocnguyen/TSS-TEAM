@@ -14,6 +14,7 @@ export type { CafeJukeboxPayload } from './cafe62';
 export const SOCKET_ROOMS = {
   AGENTS: 'room:agents',
   GUESTS: 'room:guests',
+  DIRECTORS: 'room:directors',
 } as const;
 
 export const SOCKET_EVENTS = {
@@ -33,6 +34,13 @@ export const SOCKET_EVENTS = {
   // Client -> Server
   AGENT_COMMAND: 'agent:command',
   GUEST_JOIN: 'guest:join',
+
+  // Harness (Vòng 1A): sự kiện nội bộ theo phòng quyền
+  HARNESS_RUN: 'harness:run',
+  HARNESS_CHANGESET: 'harness:changeset',
+  HARNESS_APPROVAL: 'harness:approval',
+  HARNESS_BUDGET: 'harness:budget',
+  HARNESS_PUBLIC: 'harness:public',
 } as const;
 
 export interface AgentUpdatePayload {
@@ -114,6 +122,30 @@ export interface AgentCommandPayload {
 
 export interface GuestJoinPayload {
   guestName?: string;
+}
+
+export type HarnessPublicState =
+  | 'IDLE'
+  | 'RUNNING'
+  | 'WAITING_APPROVAL'
+  | 'ERROR'
+  | 'BLOCKED'
+  | 'RECENTLY_DONE';
+
+/** Sự kiện công khai cho trạng thái 3D: chỉ agentId + trạng thái, không nội dung/chi phí. */
+export interface HarnessPublicPayload {
+  kind: 'run' | 'changeset' | 'approval';
+  agentId?: string | null;
+  status?: string;
+  riskLevel?: string | null;
+}
+
+export interface HarnessPublicStatusRow {
+  agentId: string;
+  role: string;
+  state: HarnessPublicState;
+  label: string;
+  since: string | null;
 }
 
 export const GUEST_REACTION_LIMIT_PER_SEC = 2;

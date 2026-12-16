@@ -35,7 +35,7 @@ function createTelegramTestPrismaMock() {
 
   const memberCodes = AGENT_ROLE_LIST.map((m) => ({
     id: `mc-${m.role.toLowerCase()}`,
-    code: m.defaultMemberCode,
+    code: 'TEST-' + m.role.replace(/_/g, '-'),
     agentId: `agent-${m.role.toLowerCase()}`,
   }));
 
@@ -318,14 +318,14 @@ describe('Telegram Bot (Phần 3) — GrammY Webhook + Lệnh + Thông báo đ�
 
     // Valid code -> CONTENT
     sentMessages.length = 0;
-    await sendWebhook(90001, 'CLB-CONTENT').expect(200);
+    await sendWebhook(90001, 'TEST-CONTENT').expect(200);
     expect(sentMessages.some((m) => m.chatId === '90001' && m.text.includes('Gắn kết thành công'))).toBe(true);
     expect(prismaMock.__store.agents.find((a) => a.role === 'CONTENT')?.telegramUserId).toBe('90001');
 
     // Link VIDEO_AUTO to 90002, then overwrite with 90003
-    await sendWebhook(90002, '/start CLB-VIDEO-AUTO').expect(200);
+    await sendWebhook(90002, '/start TEST-VIDEO-AUTO').expect(200);
     sentMessages.length = 0;
-    await sendWebhook(90003, '/start CLB-VIDEO-AUTO').expect(200);
+    await sendWebhook(90003, '/start TEST-VIDEO-AUTO').expect(200);
     expect(prismaMock.__store.agents.find((a) => a.role === 'VIDEO_AUTO')?.telegramUserId).toBe('90003');
     expect(sentMessages.some((m) => m.chatId === '90002' && m.text.includes('được gỡ'))).toBe(true);
     expect(sentMessages.some((m) => m.chatId === '90003' && m.text.includes('ghi đè'))).toBe(true);

@@ -88,6 +88,17 @@ export function App() {
     return () => clearInterval(timer);
   }, []);
 
+  // 5. Trạng thái Harness thật cho 3D: nạp ban đầu + đồng bộ định kỳ khi còn kết nối.
+  // Mất kết nối thì giữ trạng thái cũ (không giả lập run mới).
+  useEffect(() => {
+    void useOfficeStore.getState().refreshHarnessStatus();
+    const timer = setInterval(() => {
+      const st = useOfficeStore.getState();
+      if (st.connectionStatus === 'connected') void st.refreshHarnessStatus();
+    }, 15000);
+    return () => clearInterval(timer);
+  }, []);
+
   return (
     <div className="flex h-full w-full flex-col bg-[#101B28] text-[#F4F1E8]">
       <HeaderBar />

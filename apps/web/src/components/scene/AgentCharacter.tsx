@@ -2,7 +2,7 @@ import { Suspense, memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Billboard, Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { AGENT_ROLE_BY_KEY, CafeItem, CafePose, EmoteType, cafeItemDef } from '@clb/shared';
+import { AGENT_ROLE_BY_KEY, CafeItem, CafePose, EmoteType, HarnessPublicState, cafeItemDef } from '@clb/shared';
 import { PALETTE } from '../../config/officeTheme';
 import { triggerGuestReaction } from '../../services/guestActions';
 import { useOfficeStore } from '../../stores/officeStore';
@@ -59,6 +59,84 @@ function getNameLabelTexture(role: string, displayName: string, realUserName: st
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   nameLabelCache.set(key, texture);
+  return texture;
+}
+
+const HARNESS_BADGE_COLOR: Record<HarnessPublicState, { bg: string; fg: string; dot: string }> = {
+  IDLE: { bg: 'rgba(15, 23, 42, 0.82)', fg: '#CBD5E1', dot: '#94A3B8' },
+  RUNNING: { bg: 'rgba(8, 47, 73, 0.92)', fg: '#E0F2FE', dot: '#38BDF8' },
+  WAITING_APPROVAL: { bg: 'rgba(69, 26, 3, 0.92)', fg: '#FEF3C7', dot: '#F59E0B' },
+  ERROR: { bg: 'rgba(76, 5, 25, 0.92)', fg: '#FFE4E6', dot: '#FB7185' },
+  BLOCKED: { bg: 'rgba(59, 7, 100, 0.92)', fg: '#F3E8FF', dot: '#C084FC' },
+  RECENTLY_DONE: { bg: 'rgba(5, 46, 22, 0.92)', fg: '#DCFCE7', dot: '#4ADE80' },
+};
+
+const harnessBadgeCache = new Map<string, THREE.CanvasTexture>();
+
+/** Badge trạng thái Harness vẽ lên CanvasTexture, dùng trên Billboard (không thêm Html). */
+function getHarnessBadgeTexture(state: HarnessPublicState, label: string): THREE.CanvasTexture {
+  const key = `${state}|${label}`;
+  const cached = harnessBadgeCache.get(key);
+  if (cached) return cached;
+  const palette = HARNESS_BADGE_COLOR[state] || HARNESS_BADGE_COLOR.IDLE;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D unavailable');
+  ctx.fillStyle = palette.bg;
+  ctx.beginPath();
+  ctx.roundRect(8, 14, 496, 68, 34);
+  ctx.fill();
+  ctx.strokeStyle = palette.dot;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = palette.dot;
+  ctx.beginPath();
+  ctx.arc(58, 48, 15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = palette.fg;
+  ctx.font = '700 34px Arial, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  const text = label.length > 22 ? `${label.slice(0, 21)}…` : label;
+  ctx.fillText(text, 92, 50);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  harnessBadgeCache.set(key, texture);
+  return texture;
+}
+
+const harnessBubbleCache = new Map<string, THREE.CanvasTexture>();
+
+function getHarnessBubbleTexture(text: string): THREE.CanvasTexture {
+  const cached = harnessBubbleCache.get(text);
+  if (cached) return cached;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D unavailable');
+  ctx.fillStyle = 'rgba(248, 250, 252, 0.96)';
+  ctx.beginPath();
+  ctx.roundRect(16, 12, 480, 110, 36);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(236, 120);
+  ctx.lineTo(276, 120);
+  ctx.lineTo(256, 148);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '700 40px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text.length > 20 ? `${text.slice(0, 19)}…` : text, 256, 68);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  harnessBubbleCache.set(text, texture);
   return texture;
 }
 
@@ -137,6 +215,7 @@ function AgentCharacterInner({ agent, cafePose = null, cafeItem = null }: AgentC
   const selectedAgentId = useOfficeStore((s) => s.selectedAgentId);
   const selectAgent = useOfficeStore((s) => s.selectAgent);
   const bubble = useOfficeStore((s) => s.activeBubbles[agent.id]);
+  const harness = useOfficeStore((s) => s.harnessStatusByAgentId[agent.id]);
   const activeEmoteState = useOfficeStore((s) => s.activeEmotes[agent.id]);
   const handoffEffect = useOfficeStore((s) => s.handoffEffects[agent.id]);
 
@@ -278,6 +357,17 @@ function AgentCharacterInner({ agent, cafePose = null, cafeItem = null }: AgentC
     [agent.role, agent.realUserName, deskMeta.displayName],
   );
 
+  const harnessState: HarnessPublicState = harness?.state || 'IDLE';
+  const harnessLabel = harness?.label || 'Rảnh';
+  const harnessBadgeTexture = useMemo(() => getHarnessBadgeTexture(harnessState, harnessLabel), [harnessState, harnessLabel]);
+  const harnessBubbleText = harness?.bubbleText && harness.bubbleExpiresAt && harness.bubbleExpiresAt > Date.now()
+    ? harness.bubbleText
+    : null;
+  const harnessBubbleTexture = useMemo(
+    () => (harnessBubbleText ? getHarnessBubbleTexture(harnessBubbleText) : null),
+    [harnessBubbleText],
+  );
+
   return (
     <group
       ref={groupRef}
@@ -339,6 +429,24 @@ function AgentCharacterInner({ agent, cafePose = null, cafeItem = null }: AgentC
             {EMOTE_ICON[emoteFx.type]}
           </div>
         </Html>
+      )}
+
+      {/* Badge trạng thái Harness thật: CanvasTexture + Billboard, không dùng Html. */}
+      <Billboard position={[0, 4.92, 0]}>
+        <mesh>
+          <planeGeometry args={[1.95, 0.37]} />
+          <meshBasicMaterial map={harnessBadgeTexture} transparent depthWrite={false} toneMapped={false} />
+        </mesh>
+      </Billboard>
+
+      {/* Bong bóng sự kiện ngắn (chờ duyệt/lỗi/bị chặn/hoàn tất): CanvasTexture + Billboard. */}
+      {harnessBubbleTexture && (
+        <Billboard position={[0, 6.12, 0]}>
+          <mesh>
+            <planeGeometry args={[2.05, 0.64]} />
+            <meshBasicMaterial map={harnessBubbleTexture} transparent depthWrite={false} toneMapped={false} />
+          </mesh>
+        </Billboard>
       )}
 
       {/* Bảng tên 2 dòng dạng mesh 3D: nhẹ hơn Html của drei ở 11 agent. */}

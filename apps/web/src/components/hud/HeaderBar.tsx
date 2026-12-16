@@ -21,7 +21,7 @@ function formatClock(): string {
 export function HeaderBar() {
   const [clockText, setClockText] = useState(formatClock);
   const [loginOpen, setLoginOpen] = useState(false);
-  const [memberCode, setMemberCode] = useState('CLB-CONTENT');
+  const [memberCode, setMemberCode] = useState('');
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const telegramWidgetRef = useRef<HTMLDivElement>(null);
@@ -297,13 +297,13 @@ export function HeaderBar() {
           </div>
 
           <p className="mb-2.5 text-[11px] text-slate-400">
-            Nhập mã CLB-&lt;VAI TRÒ&gt;, ví dụ: <code className="text-sky-300">CLB-CONTENT</code>
+            Nhập mã thành viên do CLB cấp (không chia sẻ mã cho người ngoài).
           </p>
           <input
             type="text"
             value={memberCode}
             onChange={(e) => setMemberCode(e.target.value)}
-            placeholder="CLB-CONTENT"
+            placeholder="Nhập mã thành viên"
             className="mb-2 w-full rounded-lg border border-[#2E4257] bg-[#101B28] px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#57BFC0]"
           />
           {loginError && <div className="mb-2 text-[11px] text-rose-400">{loginError}</div>}

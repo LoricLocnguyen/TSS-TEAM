@@ -5,8 +5,10 @@ import { AgentsModule } from './agents/agents.module';
 import { AuthModule } from './auth/auth.module';
 import { BridgeModule } from './bridge/bridge.module';
 import { EventsModule } from './events/events.module';
+import { CommonModule } from './common/common.module';
 import { GuestsModule } from './guests/guests.module';
 import { HealthModule } from './health/health.module';
+import { HarnessModule } from './harness/harness.module';
 import { JobsModule } from './jobs/jobs.module';
 import { PipelinesModule } from './pipelines/pipelines.module';
 import { PositionsModule } from './positions/positions.module';
@@ -17,6 +19,7 @@ import { TelegramModule } from './telegram/telegram.module';
 
 @Module({
   imports: [
+    CommonModule,
     EventsModule,
     PrismaModule,
     PositionsModule,
@@ -32,6 +35,7 @@ import { TelegramModule } from './telegram/telegram.module';
     HealthModule,
     RedisModule,
     JobsModule,
+    HarnessModule,
   ],
 })
 export class AppModule {}

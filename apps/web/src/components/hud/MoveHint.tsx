@@ -17,7 +17,7 @@ export function MoveHint() {
 
   if (hintDismissed) {
     return (
-      <div className="pointer-events-auto absolute left-3 top-[52px] z-[40] flex items-center gap-1.5">
+      <div className="pointer-events-auto absolute left-3 top-[84px] z-[40] flex items-center gap-1.5">
         <button
           type="button"
           onClick={showHint}
@@ -36,7 +36,7 @@ export function MoveHint() {
   }
 
   return (
-    <div className="pointer-events-auto absolute left-3 top-[52px] z-[40] flex max-w-[calc(100%-24px)] flex-wrap items-center gap-1.5 rounded-xl border border-[#2E4257] bg-[#101B28]/92 px-2.5 py-1.5 text-[11px] text-slate-300 shadow-lg">
+    <div className="pointer-events-auto absolute left-3 top-[84px] z-[40] flex max-w-[calc(100%-24px)] flex-wrap items-center gap-1.5 rounded-xl border border-[#2E4257] bg-[#101B28]/92 px-2.5 py-1.5 text-[11px] text-slate-300 shadow-lg">
       <span className="font-semibold text-slate-200">WASD di chuyển</span>
       <span className="text-slate-500">·</span>
       <span>Shift chạy</span>

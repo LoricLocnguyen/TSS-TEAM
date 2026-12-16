@@ -34,26 +34,29 @@ async function measureFPS() {
   });
   console.log('Browser info:', JSON.stringify(browserInfo, null, 2));
   
-  // Simulate some agent activity - login as DIRECTOR and trigger some actions
-  try {
-    // Wait for the scene to fully load
-    await page.waitForTimeout(3000);
-    
-    // Try to click the login button and login as DIRECTOR
-    const loginBtn = await page.$('button:has-text("🔑 Đăng nhập")');
-    if (loginBtn) {
-      await loginBtn.click();
-      await page.waitForTimeout(500);
-      const input = await page.$('input[placeholder="CLB-CONTENT"]');
-      if (input) {
-        await input.fill('CLB-DIRECTOR');
-        await page.keyboard.press('Enter');
-        await page.waitForTimeout(2000);
-        console.log('Logged in as DIRECTOR');
+  // Tùy chọn đăng nhập để đo FPS khi có panel thành viên. Không hardcode mã.
+  // Chạy: FPS_MEMBER_CODE=<mã cấp riêng> node fps-test-headed.cjs
+  const memberCode = process.env.FPS_MEMBER_CODE;
+  if (memberCode) {
+    try {
+      await page.waitForTimeout(3000);
+      const loginBtn = await page.$('button:has-text("🔑 Đăng nhập")');
+      if (loginBtn) {
+        await loginBtn.click();
+        await page.waitForTimeout(500);
+        const input = await page.$('input[placeholder="Nhập mã thành viên"]');
+        if (input) {
+          await input.fill(memberCode);
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(2000);
+          console.log('Đã đăng nhập bằng mã từ FPS_MEMBER_CODE');
+        }
       }
+    } catch (e) {
+      console.log('Không đăng nhập được:', e.message);
     }
-  } catch (e) {
-    console.log('Could not simulate login:', e.message);
+  } else {
+    console.log('Bỏ qua đăng nhập (không đặt FPS_MEMBER_CODE).');
   }
   
   // Measure FPS using requestAnimationFrame over 30 seconds
