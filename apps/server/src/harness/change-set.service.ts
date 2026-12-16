@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { TraceService } from './trace.service';
 import { IdempotencyService } from '../common/idempotency.service';
+import { NotificationService } from '../common/notification.service';
 import { OfficeGateway } from '../realtime/office.gateway';
 import { AuthenticatedMember } from '../auth/member-auth.guard';
 
@@ -41,6 +42,7 @@ export class ChangeSetService {
     private readonly trace: TraceService,
     private readonly idempotency: IdempotencyService,
     private readonly gateway: OfficeGateway,
+    private readonly notifications: NotificationService,
   ) {}
 
   private contentApproverEnabled(): boolean {
@@ -139,6 +141,15 @@ export class ChangeSetService {
       include: { items: { orderBy: { itemKey: 'asc' } } },
     });
 
+    // Liên kết thẻ nội dung với change set mới ngay khi đề xuất (không đợi tới lúc apply),
+    // để mở thẻ thấy ngay change set đang chờ duyệt thay vì change set cũ/Chưa có change set.
+    if (input.targetId && input.kind === 'CAPTION') {
+      await this.prisma.contentEntry.updateMany({
+        where: { id: input.targetId, deletedAt: null },
+        data: { sourceChangeSetId: created.id },
+      });
+    }
+
     await this.trace.trace({
       runId: input.runId ?? null,
       changeSetId: created.id,
@@ -168,6 +179,12 @@ export class ChangeSetService {
       const systemActor: AuthenticatedMember = { agentId: input.agentId, role: AgentRole.DIRECTOR };
       return this.apply(systemActor, created.id, `auto-${created.id}`);
     }
+    this.notifications.notify({
+      category: 'approval',
+      kind: 'warn',
+      key: `approval:${created.id}`,
+      text: `Có change set chờ duyệt: ${created.title}`,
+    });
     return this.loadAccessibleById(created.id);
   }
 
@@ -219,7 +236,7 @@ export class ChangeSetService {
     const idem = await this.idempotency.execute(`changeset.approve:${id}`, idempotencyKey, actor.agentId, async () => {
       const cs = await this.loadForApproval(actor, id);
       if (cs.verificationStatus === VerificationStatus.BLOCK) {
-        throw new BadRequestException('VERIFICATION_BLOCKED: không thể duyệt change set bị chặn.');
+        throw new BadRequestException(this.verificationBlockedMessage(cs, 'không thể duyệt change set bị chặn'));
       }
       // Bấm hai lần (không cần key): trả nguyên trạng, không tạo Approval trùng.
       if (cs.status === ChangeSetStatus.APPROVED || cs.status === ChangeSetStatus.PARTIALLY_APPROVED) {
@@ -377,6 +394,25 @@ export class ChangeSetService {
     return idem.result;
   }
 
+  /**
+   * Chỉ kiểm Harness verification gắn với change set. Kết quả Agent phản biện của thẻ
+   * (critique) lưu riêng trên ContentEntry, không dùng để chặn apply.
+   */
+  private verificationBlockedMessage(cs: { verificationStatus?: string | null; verification?: unknown }, prefix = 'không thể áp dụng'): string {
+    const verification: any = cs.verification || {};
+    const findings: any[] = Array.isArray(verification.findings) ? verification.findings : [];
+    const reasons = Array.from(
+      new Set(
+        findings
+          .filter((f) => f && f.severity === 'BLOCK')
+          .map((f) => String(f.message || f.rule || '').trim())
+          .filter(Boolean),
+      ),
+    );
+    const detail = reasons.length > 0 ? ` — lý do: ${reasons.slice(0, 3).join('; ')}` : '';
+    return `VERIFICATION_BLOCKED: Harness verification của change set đang BLOCK, ${prefix}${detail}`;
+  }
+
   async apply(actor: AuthenticatedMember, id: string, idempotencyKey?: string) {
     const idem = await this.idempotency.execute(`changeset.apply:${id}`, idempotencyKey, actor.agentId, async () => {
       const cs = await this.loadForApproval(actor, id);
@@ -387,21 +423,26 @@ export class ChangeSetService {
         throw new BadRequestException(`CHANGESET_NOT_APPROVED: trạng thái hiện tại ${cs.status}`);
       }
       if (cs.verificationStatus === VerificationStatus.BLOCK) {
-        throw new BadRequestException('VERIFICATION_BLOCKED');
+        throw new BadRequestException(this.verificationBlockedMessage(cs));
       }
       const approvedItems = cs.items.filter((i) => i.approved);
       if (approvedItems.length === 0) throw new BadRequestException('NO_APPROVED_ITEMS');
 
+      const isPlan = cs.targetType === 'CONTENT_PLAN';
       let entry: any = null;
       let beforeSnapshot: any = null;
-      if (cs.targetId) {
+      if (!isPlan && cs.targetId) {
         entry = await this.prisma.contentEntry.findUnique({ where: { id: cs.targetId } });
         if (!entry || entry.deletedAt) throw new NotFoundException('CONTENT_ENTRY_NOT_FOUND');
         // Lưu đủ trạng thái trước (kể cả status) để undo khôi phục đúng bản ghi cũ.
-        beforeSnapshot = { title: entry.title, caption: entry.caption, channel: entry.channel ?? null, status: entry.status };
+        beforeSnapshot = { title: entry.title, caption: entry.caption, channel: entry.channel ?? null, status: entry.status, approvalStatus: entry.approvalStatus ?? null };
       }
 
       const proposed = (cs.proposedData as any) || {};
+      const approvedValue = (key: string): any => {
+        const item = approvedItems.find((i) => i.itemKey === key);
+        return item ? (item.after as any) : undefined;
+      };
       // Bản ghi mới: chỉ điền phần được duyệt; phần chưa duyệt giữ mặc định rỗng.
       const merged = {
         title: beforeSnapshot ? beforeSnapshot.title : '',
@@ -415,10 +456,42 @@ export class ChangeSetService {
       }
 
       let targetId = cs.targetId;
-      if (entry) {
+      if (isPlan) {
+        // Kế hoạch AI đã được duyệt: tạo thẻ ở cột Ý tưởng, KHÔNG tự xếp lịch chính thức.
+        const reason = proposed.reason ? `Lý do: ${proposed.reason}` : '';
+        const source = proposed.source ? `Nguồn: ${proposed.source}` : '';
+        const createdEntry = await this.prisma.contentEntry.create({
+          data: {
+            title: String(merged.title || proposed.title || 'Đề xuất nội dung'),
+            caption: String(merged.caption ?? proposed.caption ?? ''),
+            channel: merged.channel ?? proposed.channel ?? null,
+            brief: [reason, source, cs.summary].filter(Boolean).join('\n'),
+            pillar: approvedValue('pillar') ?? proposed.pillar ?? null,
+            scheduledAt: null,
+            ownerAgentId: cs.requesterId ?? null,
+            status: 'IDEA',
+            approvalStatus: 'APPROVED',
+            dataSource: 'ai_plan',
+            verification: (cs.verification ?? undefined) as Prisma.InputJsonValue | undefined,
+            stableKey: `plan:${cs.id}`,
+            sourceChangeSetId: cs.id,
+            isDemo: cs.isDemo,
+          },
+        });
+        targetId = createdEntry.id;
+        entry = createdEntry;
+      } else if (entry) {
         await this.prisma.contentEntry.update({
           where: { id: entry.id },
-          data: { title: merged.title, caption: merged.caption, channel: merged.channel, status: 'DRAFT' },
+          data: {
+            title: merged.title,
+            caption: merged.caption,
+            channel: merged.channel,
+            status: 'APPROVED',
+            approvalStatus: 'APPROVED',
+            sourceChangeSetId: cs.id,
+            ...(cs.verification ? { verification: cs.verification as Prisma.InputJsonValue } : {}),
+          },
         });
       } else {
         const createdEntry = await this.prisma.contentEntry.create({
@@ -427,8 +500,13 @@ export class ChangeSetService {
             caption: merged.caption,
             channel: merged.channel,
             brief: cs.summary,
-            status: 'DRAFT',
+            status: 'APPROVED',
+            approvalStatus: 'APPROVED',
+            dataSource: 'harness_apply',
+            verification: (cs.verification ?? undefined) as Prisma.InputJsonValue | undefined,
+            stableKey: `changeset:${cs.id}`,
             sourceChangeSetId: cs.id,
+            isDemo: cs.isDemo,
           },
         });
         targetId = createdEntry.id;
@@ -520,6 +598,7 @@ export class ChangeSetService {
             channel: before.channel ?? null,
             deletedAt: null,
             status: String(before.status || 'DRAFT'),
+            approvalStatus: before.approvalStatus ?? null,
           },
         });
       } else {

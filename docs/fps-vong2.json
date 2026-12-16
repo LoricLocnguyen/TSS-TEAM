@@ -1,0 +1,16 @@
+{
+  "measuredAt": "2026-12-16T11:13:33.841Z",
+  "view": "cafe (clicked Phòng cafe, 1600x900 headed GPU)",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 (0x00001B81) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "vendor": "Google Inc. (NVIDIA)",
+  "canvas": {
+    "w": 1600,
+    "h": 783
+  },
+  "durationMs": 15012.900000000373,
+  "frameCount": 901,
+  "avgFps": 60.00288496432705,
+  "minFps": 55.55555555555556,
+  "onePercentLowFps": 59.523809523799216,
+  "worstFrameMs": 18
+}

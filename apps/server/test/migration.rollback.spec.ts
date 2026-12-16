@@ -68,7 +68,7 @@ describe('Vòng 1B — Rollback migration trên database test riêng', () => {
       'AgentProfile', 'SkillDefinition', 'AgentSkill', 'ToolDefinition', 'ModelRoute',
       'Run', 'RunStep', 'ToolCall', 'VerificationResult', 'ChangeSet', 'ChangeSetItem',
       'Approval', 'ChangeSnapshot', 'TrashEntry', 'Budget', 'CostLedger', 'TraceEvent',
-      'ProjectMemory', 'ContentEntry',
+      'ProjectMemory', 'ContentEntry', 'ContentColumnLog',
     ];
     const round0Tables = ['AuditLog', 'IdempotencyRecord'];
     const oldTables = ['Agent', 'MemberCode', 'TaskPipeline', 'TaskStep', 'ChatMessage', 'GuestInteraction'];
@@ -85,7 +85,12 @@ describe('Vòng 1B — Rollback migration trên database test riêng', () => {
     expect(pipelinesBefore[0].c).toBeGreaterThanOrEqual(1);
     expect(stepsBefore[0].c).toBeGreaterThanOrEqual(1);
 
-    // Rollback ngược: gỡ harness_core rồi round0_security (chỉ drop bảng/enum mới).
+    // Rollback ngược Vòng 2 trước, rồi harness_core, rồi round0_security (chỉ drop bảng/enum mới).
+    await executeRollback('prisma/rollback/content_kanban.down.sql');
+    const afterKanban = await listTables();
+    expect(afterKanban).not.toContain('ContentColumnLog');
+    expect(afterKanban).toContain('ContentEntry');
+
     await executeRollback('prisma/rollback/harness_core.down.sql');
     const afterHarness = await listTables();
     for (const t of harnessTables) expect(afterHarness).not.toContain(t);

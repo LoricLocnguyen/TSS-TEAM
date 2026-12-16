@@ -101,6 +101,8 @@ export interface SystemNotificationItem {
   time: string;
   text: string;
   kind: string;
+  category?: string;
+  groupedCount?: number;
 }
 
 export interface ActivityFeedItem {

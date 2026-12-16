@@ -45,7 +45,7 @@ export class ModelClientService {
     if (!modelName) {
       throw new ModelUnavailableError('MODEL_NOT_CONFIGURED', `Chưa cấu hình biến môi trường ${input.modelVar}`);
     }
-    const baseUrl = (process.env.FREELLM_API_BASE || 'http://127.0.0.1:31415/v1').replace(/\/$/, '');
+    const baseUrl = (process.env.FREELLM_API_BASE || 'http://127.0.0.1:31416/v1').replace(/\/$/, '');
     const apiKey = process.env.FREELLM_API_KEY || '';
 
     const controller = new AbortController();

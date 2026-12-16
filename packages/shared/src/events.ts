@@ -98,9 +98,15 @@ export interface PipelineHandoffPayload {
   stepTitle: string;
 }
 
+export type SystemNotifyCategory = 'approval' | 'overdue' | 'run_error' | 'budget' | 'general';
+
 export interface SystemNotifyPayload {
   text: string;
   kind: string;
+  /** Vòng 2: loại thông báo để người dùng tắt/bật và chống spam. */
+  category?: SystemNotifyCategory;
+  /** Số sự kiện đã gộp vào một thông báo (chống spam). */
+  groupedCount?: number;
 }
 
 export interface GuestReactionPayload {

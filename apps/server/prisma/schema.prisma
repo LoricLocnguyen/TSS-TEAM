@@ -594,10 +594,46 @@ model ContentEntry {
   channel           String?
   brief             String?
   caption           String    @default("")
-  status            String    @default("DRAFT")
+  status            String    @default("IDEA")
+  scheduledAt       DateTime?
+  pillar            String?
+  ownerAgentId      String?
+  media             Json?
+  verification      Json?
+  critique          Json?
+  approvalStatus    String?
+  dataSource        String?   @default("manual")
+  publishedAt       DateTime?
+  publishedMode     String?
+  publishedBy       String?
+  publishedNote     String?
+  metricsNote       String?
+  stableKey         String?   @unique
   sourceChangeSetId String?
   isDemo            Boolean   @default(false)
   deletedAt         DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
+  columnLogs        ContentColumnLog[]
+
+  @@index([status, scheduledAt])
+  @@index([ownerAgentId])
+  @@index([channel])
+  @@index([pillar])
+}
+
+// Vòng 2: log mọi lần đổi cột của thẻ nội dung (kèm audit).
+model ContentColumnLog {
+  id         String       @id @default(cuid())
+  entryId    String
+  entry      ContentEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  fromStatus String?
+  toStatus   String
+  actorId    String?
+  actorRole  String?
+  note       String?
+  isDemo     Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+
+  @@index([entryId, createdAt])
 }

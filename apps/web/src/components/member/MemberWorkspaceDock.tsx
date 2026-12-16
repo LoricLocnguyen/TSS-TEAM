@@ -5,6 +5,7 @@ import { MemberTabKey, useOfficeStore } from '../../stores/officeStore';
 import { AdminPanel } from './AdminPanel';
 import { MemberHarnessPanel } from './MemberHarnessPanel';
 import { ChatPanel } from './ChatPanel';
+import { ContentHub } from './ContentHub';
 import { MyAgentPanel } from './MyAgentPanel';
 import { MyTaskPanel } from './MyTaskPanel';
 import { NotificationsPanel } from './NotificationsPanel';
@@ -190,6 +191,7 @@ export function MemberWorkspaceDock() {
   const tabs: Array<{ key: MemberTabKey; label: string; badge: number }> = [
     { key: 'task', label: '📌 Nhiệm vụ', badge: myTaskCount },
     { key: 'pipelines', label: '🔄 Dây chuyền', badge: 0 },
+    { key: 'content', label: '🗂️ Nội dung', badge: 0 },
     { key: 'chat', label: '💬 Chat', badge: unreadChats },
     { key: 'notifications', label: '🔔 Báo', badge: unreadNotifications },
     // Chỉ Giám đốc thấy Quản trị đầy đủ; thành viên thường/Content chỉ có tab Harness của riêng mình.
@@ -313,7 +315,7 @@ export function MemberWorkspaceDock() {
           </div>
 
           <div className="pointer-events-auto flex min-h-0 flex-1 flex-col rounded-2xl glass-panel p-3 shadow-2xl">
-            <div className="mb-2.5 grid grid-cols-5 gap-1 rounded-xl glass-tabs p-1">
+            <div className="mb-2.5 grid grid-cols-3 gap-1 rounded-xl glass-tabs p-1">
               {tabs.map((t) => {
                 const active = activeTab === t.key;
                 return (
@@ -341,6 +343,7 @@ export function MemberWorkspaceDock() {
             <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
               {activeTab === 'task' && <MyTaskPanel />}
               {activeTab === 'pipelines' && <PipelineBoard />}
+              {activeTab === 'content' && <ContentHub />}
               {activeTab === 'chat' && <ChatPanel />}
               {activeTab === 'notifications' && <NotificationsPanel />}
               {activeTab === 'admin' && (isDirector ? <AdminPanel /> : <MemberHarnessPanel />)}
@@ -428,6 +431,7 @@ export function MemberWorkspaceDock() {
               {mobileSection === 'agent' && <MyAgentPanel />}
               {mobileSection === 'task' && <MyTaskPanel />}
               {mobileSection === 'pipelines' && <PipelineBoard />}
+              {mobileSection === 'content' && <ContentHub />}
               {mobileSection === 'chat' && <ChatPanel />}
               {mobileSection === 'notifications' && <NotificationsPanel />}
               {mobileSection === 'admin' && (isDirector ? <AdminPanel /> : <MemberHarnessPanel />)}

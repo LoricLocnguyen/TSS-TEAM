@@ -29,6 +29,7 @@
 - [Cáo TSS — hướng dẫn viên](#cáo-tss--hướng-dẫn-viên)
 - [Phòng Cafe + WASD](#phòng-cafe--wasd)
 - [Phân quyền: guest / member / Giám đốc](#phân-quyền-guest--member--giám-đốc)
+- [Harness Vòng 2 — Kanban và lịch nội dung](#harness-vòng-2--kanban-và-lịch-nội-dung)
 - [Kiến trúc hệ thống](#kiến-trúc-hệ-thống)
 - [Cấu trúc monorepo](#cấu-trúc-monorepo)
 - [11 vai agent](#11-vai-agent)
@@ -55,6 +56,8 @@
 | 🔗 **Pipeline nhiệm vụ** | Dây chuyền bàn giao từng bước giữa các agent, có trạng thái, thông báo và lịch sử chuyển bước. |
 | 🛠️ **Admin panel** | Khu vực Quản trị cho Giám đốc: quản lý agent, pipeline và thông báo hệ thống. |
 | ✈️ **Content bot Telegram** | Bot Telegram đóng vai nhân viên Content, trả lời qua FreeLLMAPI local và gửi tin vào văn phòng qua Bridge API. |
+| 🗂️ **Harness Vòng 2 — Kanban nội dung** | Bảng Kanban 8 cột với lịch tuần/tháng, ContentHub theo thẻ, thông báo, migrate nội dung legacy và liên kết change set ngay khi tạo thẻ. |
+| ✅ **Kiểm chứng tách khỏi phản biện** | Harness verification gắn với change set do Harness ghi; Agent phản biện chấm nội dung đề xuất và hiện thành khối riêng, không ghi đè trạng thái kiểm chứng. Apply chỉ kiểm Harness verification. |
 | 🌗 **Ngày / đêm + reduced-motion** | Chuyển chế độ sáng/tối; tôn trọng `prefers-reduced-motion` — mascot dừng tuần tra khi người dùng bật giảm chuyển động. |
 
 <p align="center">
@@ -116,6 +119,22 @@ FAQ của Cáo TSS cũng phân vai đúng ba mức quyền này: cùng một câ
 <p align="center">
   <img src="docs/assets/mobile-or-guest.png" alt="Chế độ khách tham quan với panel Cáo TSS và bản đồ văn phòng" width="85%">
 </p>
+
+---
+
+## Harness Vòng 2 — Kanban và lịch nội dung
+
+Harness Vòng 2 bổ sung lớp quản trị nội dung cho Giám đốc và nhân viên Content: Kanban nội dung, lịch tuần/tháng, chi tiết thẻ kèm change set, Agent phản biện, AI đề xuất caption qua Harness, duyệt hàng loạt, thông báo và migrate nội dung legacy.
+
+<p align="center">
+  <img src="docs/screenshots/vong2-01-kanban.png" alt="Kanban nội dung 8 cột với lịch tuần và lịch tháng" width="85%">
+  <img src="docs/screenshots/vong2-04-change-set.png" alt="Chi tiết thẻ với Harness verification và Agent phản biện tách riêng" width="85%">
+</p>
+
+- **Change set gắn với thẻ ngay khi tạo** và có thể xem trước/sau, duyệt, áp dụng, hoàn tác.
+- **Agent phản biện** chấm nội dung đề xuất trong change set chờ duyệt/đã duyệt chưa áp dụng; thiếu `BRAND_VOICE` chỉ là WARNING, còn chính sách kênh, secret, bịa giá/số liệu và prompt injection vẫn chặn thật.
+- **Apply** chỉ kiểm Harness verification của change set; nếu bị chặn, giao diện nêu lý do cụ thể.
+- Ảnh nghiệm thu đầy đủ ở [`docs/screenshots/`](docs/screenshots/) (`vong2-*.png`).
 
 ---
 
@@ -278,7 +297,7 @@ Chỉ liệt kê **tên biến và ý nghĩa**. Giá trị mẫu luôn là place
 | :--- | :--- |
 | `TELEGRAM_CONTENT_BOT_TOKEN` | Token bot Content từ @BotFather. |
 | `OWNER_CHAT_ID` | Chat ID duy nhất bot phục vụ — thông tin riêng, không chia sẻ. |
-| `FREELLM_API_BASE` | Địa chỉ FreeLLMAPI local (OpenAI-compatible), ví dụ `http://127.0.0.1:31415/v1`. |
+| `FREELLM_API_BASE` | Địa chỉ FreeLLMAPI local (OpenAI-compatible), mặc định `http://127.0.0.1:31416/v1`. |
 | `FREELLM_API_KEY` | API key FreeLLMAPI local của bạn. |
 | `FREELLM_MODEL` | Tên model FreeLLMAPI muốn dùng. |
 | `OFFICE_BRIDGE_URL` | Địa chỉ Bridge API của office server. |
@@ -316,7 +335,7 @@ npm run build:shared     # chỉ packages/shared
 npm run build:server     # chỉ apps/server
 npm run build:web        # chỉ apps/web
 
-npm run test:server      # Jest server — hiện tại 20/20 test pass (2 suites)
+npm run test:server      # Jest server — hiện tại 57/57 test pass (6 suites)
 
 npm run prisma:generate  # sinh Prisma client
 npm run prisma:migrate   # chạy migration (prisma migrate dev)
@@ -335,6 +354,9 @@ Sao lưu PostgreSQL (script thật trong `backup/backup.sh`):
 
 ## Trạng thái và giới hạn thật
 
+- **Trạng thái Harness Vòng 2**: Kanban/lịch nội dung, ContentHub, thông báo, migrate legacy, change set gắn với thẻ và luồng kiểm chứng tách khỏi phản biện đã chạy local. Build shared/server/web xanh, toàn bộ 57 test server pass (6 suites).
+- **Model thật đã smoke test**: backend dùng FreeLLMAPI thật tại `http://127.0.0.1:31416/v1` (mặc định trong `.env.example`/code, không hardcode key); smoke test caption thật chạy được. Không có key mặc định trong repo.
+- **Telegram thật và kênh đăng còn BLOCKED**: chưa cấu hình token bot/webhook và chưa kết nối kênh đăng thật, nên hệ thống chỉ ghi nhận thủ công và không tự đăng bài. Health detail báo `degraded` (database, Redis, FreeLLMAPI up; Telegram/backup down) — đây là trạng thái thật.
 - **Health có thể `unhealthy`**: endpoint health kiểm tra đồng thời database, Telegram webhook, FreeLLMAPI và backup. Chưa cấu hình webhook/FreeLLMAPI/backup thì health báo `unhealthy` dù văn phòng vẫn chạy — đây là trạng thái thật, không phải lỗi che giấu.
 - **Telegram Login cần domain thật**: đăng nhập qua Telegram yêu cầu domain public có HTTPS; chạy `localhost` chỉ dùng được mã thành viên.
 - **Mascot chưa có rig**: GLB của Cáo TSS chưa có animation xương, nên “chạy” được thực hiện bằng chuyển động transform toàn thân (di chuyển + xoay + nhún) dọc tuyến tuần tra.

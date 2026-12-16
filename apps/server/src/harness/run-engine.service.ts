@@ -13,6 +13,7 @@ import { AuthenticatedMember } from '../auth/member-auth.guard';
 import { AuditService } from '../audit/audit.service';
 import { OfficeGateway } from '../realtime/office.gateway';
 import { redactValue } from '../common/redact';
+import { NotificationService } from '../common/notification.service';
 import { HarnessPolicyService } from './harness-policy.service';
 import { ModelClientService, ModelUnavailableError } from './model-client.service';
 import { VerificationService, detectPromptInjection } from './verification.service';
@@ -61,6 +62,7 @@ export class RunEngineService implements OnModuleInit {
     private readonly memory: MemoryService,
     private readonly changeSets: ChangeSetService,
     private readonly gateway: OfficeGateway,
+    private readonly notifications: NotificationService,
   ) {}
 
   /** Restart server: run đang dở được đánh dấu INTERRUPTED, không tự chạy lại mù quáng. */
@@ -446,7 +448,7 @@ export class RunEngineService implements OnModuleInit {
         targetId: before ? dto.targetId : null,
         riskLevel,
         verificationStatus: outcome.status as VerificationStatus,
-        verification: { status: outcome.status, checks: outcome.checks, findings: outcome.findings, criticNote },
+        verification: { status: outcome.status, checks: outcome.checks, findings: outcome.findings, criticNote, source: 'harness_verification' },
         tokensIn: modelResult.tokensIn,
         tokensOut: modelResult.tokensOut,
         costUsd: budget.costUsd,
@@ -498,6 +500,12 @@ export class RunEngineService implements OnModuleInit {
     await this.safeTrace({ runId: run.id, kind: status === RunStatus.BLOCKED ? 'run.blocked' : 'run.failed', message: errorReason, data: { errorCode, ...extra } });
     await this.audit.log({ actorId: actor.agentId, actorRole: String(actor.role), action: 'harness.run_failed', targetType: 'run', targetId: run.id, metadata: { errorCode, status } });
     this.gateway.broadcastHarnessRun?.({ runId: run.id, agentId: run.agentId, status: updated.status, errorCode });
+    this.notifications.notify({
+      category: 'run_error',
+      kind: 'warn',
+      key: `run_error:${run.id}`,
+      text: `Run ${run.skillKey || ''} của agent bị ${updated.status}: ${errorCode}`,
+    });
     return this.getRunDetail(actor, run.id);
   }
 

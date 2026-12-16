@@ -148,7 +148,7 @@ export class HealthService {
   }
 
   private async checkFreeLLM(): Promise<{ status: 'up' | 'down'; latencyMs: number; error?: string }> {
-    const baseUrl = this.configService.get<string>('FREELLM_API_BASE') || 'http://127.0.0.1:31415/v1';
+    const baseUrl = this.configService.get<string>('FREELLM_API_BASE') || 'http://127.0.0.1:31416/v1';
     const apiKey = this.configService.get<string>('FREELLM_API_KEY');
 
     const start = Date.now();

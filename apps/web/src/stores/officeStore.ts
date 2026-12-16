@@ -120,7 +120,33 @@ function getRoleLabel(agent: AgentRecord | undefined): string {
   return AGENT_ROLE_BY_KEY[agent.role]?.displayName || agent.role;
 }
 
-export type MemberTabKey = 'task' | 'pipelines' | 'chat' | 'notifications' | 'admin' | 'myharness';
+export type MemberTabKey = 'task' | 'pipelines' | 'content' | 'chat' | 'notifications' | 'admin' | 'myharness';
+
+const NOTIFY_PREFS_KEY = 'clb.notifyPrefs';
+export type NotifyCategory = 'approval' | 'overdue' | 'run_error' | 'budget';
+export const NOTIFY_CATEGORY_LABELS: Record<NotifyCategory, string> = {
+  approval: 'Change set chờ duyệt',
+  overdue: 'Bài trễ lịch',
+  run_error: 'Run lỗi',
+  budget: 'Ngân sách sắp vượt',
+};
+export function getNotifyPrefs(): Record<string, boolean> {
+  try {
+    const raw = window.localStorage.getItem(NOTIFY_PREFS_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+  } catch {
+    return {};
+  }
+}
+export function setNotifyPref(category: string, enabled: boolean): void {
+  try {
+    const next = { ...getNotifyPrefs(), [category]: enabled };
+    window.localStorage.setItem(NOTIFY_PREFS_KEY, JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent('clb-notify-prefs', { detail: next }));
+  } catch {
+    // localStorage bị chặn — bỏ qua
+  }
+}
 
 export interface HarnessAgentStatus {
   state: HarnessPublicState;
@@ -749,6 +775,11 @@ export const useOfficeStore = create<OfficeState>((set, get) => ({
 
   applySystemNotify: (payload) =>
     set((state) => {
+      const category = (payload as any).category as string | undefined;
+      // Người dùng có thể tắt/bật từng loại thông báo (mặc định bật).
+      if (category && getNotifyPrefs()[category] === false) {
+        return state;
+      }
       const feedKind: ActivityFeedItem['kind'] =
         payload.kind === 'handoff' ? 'handoff' : payload.kind === 'success' ? 'success' : 'info';
 
@@ -757,6 +788,8 @@ export const useOfficeStore = create<OfficeState>((set, get) => ({
         time: nowTimeStr(true),
         text: payload.text,
         kind: payload.kind,
+        category,
+        groupedCount: (payload as any).groupedCount,
       };
 
       const nextFeed: ActivityFeedItem[] = [

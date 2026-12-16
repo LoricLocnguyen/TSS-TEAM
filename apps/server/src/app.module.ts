@@ -9,6 +9,7 @@ import { CommonModule } from './common/common.module';
 import { GuestsModule } from './guests/guests.module';
 import { HealthModule } from './health/health.module';
 import { HarnessModule } from './harness/harness.module';
+import { ContentModule } from './content/content.module';
 import { JobsModule } from './jobs/jobs.module';
 import { PipelinesModule } from './pipelines/pipelines.module';
 import { PositionsModule } from './positions/positions.module';
@@ -36,6 +37,7 @@ import { TelegramModule } from './telegram/telegram.module';
     RedisModule,
     JobsModule,
     HarnessModule,
+    ContentModule,
   ],
 })
 export class AppModule {}

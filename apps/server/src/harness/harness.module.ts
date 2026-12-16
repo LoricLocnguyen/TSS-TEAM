@@ -26,6 +26,15 @@ import { HealthModule } from '../health/health.module';
     HarnessMemberGuard,
     HarnessDirectorGuard,
   ],
-  exports: [RunEngineService, ChangeSetService, MemoryService, HarnessPolicyService, VerificationService],
+  exports: [
+    RunEngineService,
+    ChangeSetService,
+    MemoryService,
+    HarnessPolicyService,
+    VerificationService,
+    ModelClientService,
+    BudgetService,
+    TraceService,
+  ],
 })
 export class HarnessModule {}
