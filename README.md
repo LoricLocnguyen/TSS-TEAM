@@ -30,6 +30,7 @@
 - [Phòng Cafe + WASD](#phòng-cafe--wasd)
 - [Phân quyền: guest / member / Giám đốc](#phân-quyền-guest--member--giám-đốc)
 - [Harness Vòng 2 — Kanban và lịch nội dung](#harness-vòng-2--kanban-và-lịch-nội-dung)
+- [Harness Vòng 0–5 — Tổng quan](#harness-vòng-05--tổng-quan)
 - [Kiến trúc hệ thống](#kiến-trúc-hệ-thống)
 - [Cấu trúc monorepo](#cấu-trúc-monorepo)
 - [11 vai agent](#11-vai-agent)
@@ -126,15 +127,26 @@ FAQ của Cáo TSS cũng phân vai đúng ba mức quyền này: cùng một câ
 
 Harness Vòng 2 bổ sung lớp quản trị nội dung cho Giám đốc và nhân viên Content: Kanban nội dung, lịch tuần/tháng, chi tiết thẻ kèm change set, Agent phản biện, AI đề xuất caption qua Harness, duyệt hàng loạt, thông báo và migrate nội dung legacy.
 
-<p align="center">
-  <img src="docs/screenshots/vong2-01-kanban.png" alt="Kanban nội dung 8 cột với lịch tuần và lịch tháng" width="85%">
-  <img src="docs/screenshots/vong2-04-change-set.png" alt="Chi tiết thẻ với Harness verification và Agent phản biện tách riêng" width="85%">
-</p>
-
 - **Change set gắn với thẻ ngay khi tạo** và có thể xem trước/sau, duyệt, áp dụng, hoàn tác.
 - **Agent phản biện** chấm nội dung đề xuất trong change set chờ duyệt/đã duyệt chưa áp dụng; thiếu `BRAND_VOICE` chỉ là WARNING, còn chính sách kênh, secret, bịa giá/số liệu và prompt injection vẫn chặn thật.
 - **Apply** chỉ kiểm Harness verification của change set; nếu bị chặn, giao diện nêu lý do cụ thể.
-- Ảnh nghiệm thu đầy đủ ở [`docs/screenshots/`](docs/screenshots/) (`vong2-*.png`).
+
+---
+
+## Harness Vòng 0–5 — Tổng quan
+
+Harness là lớp quản trị nội dung và nhiệm vụ của văn phòng, phát triển qua 6 vòng:
+
+| Vòng | Trọng tâm |
+| :--- | :--- |
+| 0 | Bảo mật cơ bản, admin console, trạng thái 3D trực tiếp. |
+| 1A/1B | Harness core, pipeline, kiểm chứng tách khỏi phản biện. |
+| 2 | Kanban nội dung 8 cột, lịch tuần/tháng, ContentHub, change set, thông báo. |
+| 3 | Metrics, audit, backup, health check. |
+| 4A/4B | Cổng duyệt khách, member/Giám đốc, tích hợp kênh BLOCKED theo thiết kế. |
+| 5A/5B | PWA/push BLOCKED khi chưa VAPID, Zalo BLOCKED, chép lời BLOCKED khi chưa model, Product Composite, Brand Kit, Video Kit, Blog SEO. |
+
+Trạng thái thật: BRAND_VOICE vẫn ở trạng thái chờ duyệt; 0/9 kênh tích hợp READY (thiếu token thật); push chưa cấu hình VAPID; FreeLLMAPI có thể đang tắt → chép lời BLOCKED. Các mục BLOCKED chỉ bật khi cấu hình thật sẵn sàng.
 
 ---
 
@@ -354,7 +366,7 @@ Sao lưu PostgreSQL (script thật trong `backup/backup.sh`):
 
 ## Trạng thái và giới hạn thật
 
-- **Trạng thái Harness Vòng 2**: Kanban/lịch nội dung, ContentHub, thông báo, migrate legacy, change set gắn với thẻ và luồng kiểm chứng tách khỏi phản biện đã chạy local. Build shared/server/web xanh, toàn bộ 57 test server pass (6 suites).
+- **Trạng thái Harness**: Vòng 0–5 đã triển khai; build shared/server/web xanh, toàn bộ 121 test server pass (12 suites). BRAND_VOICE vẫn chờ duyệt; push/Zalo/transcriber BLOCKED theo thiết kế khi chưa cấu hình thật.
 - **Model thật đã smoke test**: backend dùng FreeLLMAPI thật tại `http://127.0.0.1:31416/v1` (mặc định trong `.env.example`/code, không hardcode key); smoke test caption thật chạy được. Không có key mặc định trong repo.
 - **Telegram thật và kênh đăng còn BLOCKED**: chưa cấu hình token bot/webhook và chưa kết nối kênh đăng thật, nên hệ thống chỉ ghi nhận thủ công và không tự đăng bài. Health detail báo `degraded` (database, Redis, FreeLLMAPI up; Telegram/backup down) — đây là trạng thái thật.
 - **Health có thể `unhealthy`**: endpoint health kiểm tra đồng thời database, Telegram webhook, FreeLLMAPI và backup. Chưa cấu hình webhook/FreeLLMAPI/backup thì health báo `unhealthy` dù văn phòng vẫn chạy — đây là trạng thái thật, không phải lỗi che giấu.
@@ -374,6 +386,8 @@ Sao lưu PostgreSQL (script thật trong `backup/backup.sh`):
 
 Hướng phát triển tiếp: rig animation cho mascot, CI build/test trên GitHub, test joystick trên thiết bị thật và domain thật cho Telegram Login.
 
+⭐ Nếu bạn thấy dự án hữu ích, hãy **Star** repo này để ủng hộ TSS TEAM: https://github.com/LoricLocnguyen/TSS-TEAM
+
 ---
 
 ## Đội ngũ TSS TEAM
@@ -384,7 +398,7 @@ TSS TEAM xây dựng văn phòng 3D cho CLB AI Agent: 11 AI agent, mascot Cáo T
 | :---: | :--- | :--- | :--- |
 | [<img src="https://github.com/LoricLocnguyen.png?size=120" alt="Avatar Nguyễn Hồng Lộc" width="60" height="60">](https://github.com/LoricLocnguyen) | [Nguyễn Hồng Lộc](https://github.com/LoricLocnguyen) — Chủ dự án, chịu trách nhiệm chính | Chủ dự án / Product Lead / Full-stack Developer: xây dựng toàn bộ sản phẩm văn phòng 3D, AI agent, tích hợp mascot Cáo TSS vào hệ thống, Phòng Cafe/WASD, backend, realtime và tích hợp hệ thống. | [@LoricLocnguyen](https://github.com/LoricLocnguyen) |
 | <img src="docs/assets/team/nha-tran.svg" alt="Ảnh chữ cái NT của Nhã Trân" width="60" height="60"> | Nhã Trân | Quản lý dự án: điều phối tiến độ, theo dõi công việc và nhắc mốc hoàn thành cho cả đội. | Chưa cung cấp username |
-| <img src="apps/web/public/mascot/mascot-tss-trang-2-phai-nen-trong-suot.png" alt="Mascot Cáo TSS của Tran D Uyen Phuong" width="60" height="60"> | Tran D Uyen Phuong | Mascot Designer / Editor / Content / Design: thiết kế mascot cáo TSS, biên tập nội dung, bài đăng, hình ảnh và thiết kế truyền thông cho dự án. | Chưa cung cấp username |
+| <img src="docs/assets/mascot-guide.png" alt="Mascot Cáo TSS của Tran D Uyen Phuong" width="60" height="60"> | Tran D Uyen Phuong | Mascot Designer / Editor / Content / Design: thiết kế mascot cáo TSS, biên tập nội dung, bài đăng, hình ảnh và thiết kế truyền thông cho dự án. | Chưa cung cấp username |
 | <img src="docs/assets/team/bach-kim-anh.svg" alt="Ảnh chữ cái KA của Bạch Kim Anh" width="60" height="60"> | Bạch Kim Anh | Thư ký / Finance: quản lý giấy tờ, ghi chép, ngân sách và các khoản chi của đội. | Chưa cung cấp username |
 | <img src="docs/assets/team/hungthai.svg" alt="Ảnh chữ cái HT của HưngThai" width="60" height="60"> | HưngThai | Support: hỗ trợ kỹ thuật, kiểm tra sản phẩm, xử lý lỗi và hỗ trợ thành viên khi vận hành. | Chưa cung cấp username |
 
@@ -394,7 +408,7 @@ TSS TEAM xây dựng văn phòng 3D cho CLB AI Agent: 11 AI agent, mascot Cáo T
 
 ## License
 
-Chưa công bố license. Repo hiện chỉ dùng để giới thiệu và phát triển nội bộ TSS TEAM — chưa có quyền sao chép/phân phối mặc định nào được cấp.
+License view-only. Xem file [LICENSE.md](LICENSE.md): chỉ xem, không sao chép/phân phối/sửa đổi mà không có văn bản cho phép.
 
 ---
 
