@@ -114,7 +114,6 @@ Guest không tự di chuyển được nhân vật nhưng vẫn xem realtime m�
 FAQ của Cáo TSS cũng phân vai đúng ba mức quyền này: cùng một câu hỏi, guest / member / Giám đốc nhận câu trả lời khác nhau.
 
 <p align="center">
-  <img src="docs/assets/pipeline-admin.png" alt="Panel Giám đốc với các tab Nhiệm vụ, Dây chuyền, Chat, Báo và Quản trị" width="85%">
 </p>
 
 <p align="center">
